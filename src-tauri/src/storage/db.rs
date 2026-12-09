@@ -1,4 +1,4 @@
-//! Local-first SQLite store at `%APPDATA%\lucent\lucent.db`.
+//! Local-first SQLite store at `%APPDATA%\halo\halo.db`.
 
 use std::path::PathBuf;
 
@@ -42,37 +42,38 @@ pub fn data_dir() -> PathBuf {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
-    base.join("lucent")
+    base.join("halo")
 }
 
 /// Former names, newest first: (`%APPDATA%` folder = db file stem, WebView2 identifier).
-const LEGACY: [(&str, &str); 2] = [("wingloss", "com.wingloss.app"), ("winglass", "com.winglass.app")];
+const LEGACY: [(&str, &str); 3] = [("lucent", "com.ayoubyone.lucent"), ("wingloss", "com.wingloss.app"), ("winglass", "com.winglass.app")];
 
-/// The newest former name that left a data folder in `appdata`: WinGloss, then WinGlass.
+/// The newest former name that left a data folder in `appdata`: Lucent, then WinGloss, then WinGlass.
 fn legacy_source(appdata: &std::path::Path) -> Option<(&'static str, &'static str)> {
     LEGACY.into_iter().find(|(name, _)| appdata.join(name).is_dir())
 }
 
-/// WinGloss / WinGlass -> Lucent, on the first Lucent start: copies `%APPDATA%\wingloss` (else `%APPDATA%\winglass`:
+/// Lucent / WinGloss / WinGlass -> Halo, on the first Halo start: copies `%APPDATA%\lucent` (else `wingloss`, else
+/// `winglass`:
 /// the db with settings, dock layout and pinned apps, image-frame and Start-button media, recipes, icon cache, taskbar
-/// state) to `%APPDATA%\lucent`, and that same generation's WebView2 localStorage (widget state) to the new identifier's
+/// state) to `%APPDATA%\halo`, and that same generation's WebView2 localStorage (widget state) to the new identifier's
 /// profile. Runs before anything creates either target; never overwrites them. The old folders stay as a backup.
 pub fn migrate_legacy_data() {
     let Some(appdata) = std::env::var_os("APPDATA").map(PathBuf::from) else { return };
     let Some((name, identifier)) = legacy_source(&appdata) else { return };
     if let Err(err) = migrate_dir(&appdata.join(name), &data_dir()) {
-        eprintln!("[lucent] could not copy the {name} data: {err}");
+        eprintln!("[halo] could not copy the {name} data: {err}");
     }
     if let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) {
         let storage: PathBuf = ["EBWebView", "Default", "Local Storage"].iter().collect();
-        if let Err(err) = migrate_dir(&local.join(identifier).join(&storage), &local.join("com.ayoubyone.lucent").join(&storage)) {
-            eprintln!("[lucent] could not copy the {name} localStorage: {err}");
+        if let Err(err) = migrate_dir(&local.join(identifier).join(&storage), &local.join("com.gencaykazimselcuk.halo").join(&storage)) {
+            eprintln!("[halo] could not copy the {name} localStorage: {err}");
         }
     }
 }
 
-/// Copies `old` to `new` when `new` does not exist yet, renaming `wingloss.db` / `winglass.db` (and their WAL) to
-/// `lucent.db`. The copy lands in a sibling folder first, so an interrupted run is redone rather than leaving half the data.
+/// Copies `old` to `new` when `new` does not exist yet, renaming `lucent.db` / `wingloss.db` / `winglass.db` (and their WAL) to
+/// `halo.db`. The copy lands in a sibling folder first, so an interrupted run is redone rather than leaving half the data.
 fn migrate_dir(old: &std::path::Path, new: &std::path::Path) -> std::io::Result<bool> {
     if new.exists() || !old.is_dir() {
         return Ok(false);
@@ -82,7 +83,7 @@ fn migrate_dir(old: &std::path::Path, new: &std::path::Path) -> std::io::Result<
     copy_tree(old, &partial)?;
     for (stem, _) in LEGACY {
         for suffix in ["", "-wal", "-shm"] {
-            let (db, target) = (partial.join(format!("{stem}.db{suffix}")), partial.join(format!("lucent.db{suffix}")));
+            let (db, target) = (partial.join(format!("{stem}.db{suffix}")), partial.join(format!("halo.db{suffix}")));
             if db.exists() && !target.exists() {
                 std::fs::rename(db, target)?;
             }
@@ -154,7 +155,7 @@ CREATE TABLE IF NOT EXISTS secrets (
 "#;
 
 /// Copies every row a table scan can read into a fresh file, then swaps it in; the damaged file stays beside it as
-/// `lucent.db.damaged-<time>`. Rows only the broken index still knew are lost (they were unreadable anyway).
+/// `halo.db.damaged-<time>`. Rows only the broken index still knew are lost (they were unreadable anyway).
 // shortcut: a table whose scan itself fails midway is skipped whole; copy row by row if that is ever seen.
 fn rebuild(path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
     let fresh = path.with_extension("db.rebuild");
@@ -166,7 +167,7 @@ fn rebuild(path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
         // `WHERE` turns off SQLite's bulk-copy shortcut, which would copy the broken index pages along.
         for table in ["kv", "notes", "todos", "screen_time", "secrets"] {
             if let Err(err) = conn.execute(&format!("INSERT OR IGNORE INTO main.{table} SELECT * FROM old.{table} NOT INDEXED WHERE true"), []) {
-                eprintln!("[lucent] {table} could not be recovered: {err}");
+                eprintln!("[halo] {table} could not be recovered: {err}");
             }
         }
         conn.execute_batch("DETACH old")?;
@@ -201,18 +202,18 @@ impl Db {
     pub fn open() -> rusqlite::Result<Db> {
         let dir = data_dir();
         let _ = std::fs::create_dir_all(&dir);
-        Self::open_file(&dir.join("lucent.db"))
+        Self::open_file(&dir.join("halo.db"))
     }
 
     /// A damaged file (seen live: a WinGlass db whose kv tree was out of order) could not be read or written by key,
     /// so settings silently never loaded nor saved. It is rebuilt from every row a table scan still reads.
-    fn open_file(path: &std::path::Path) -> rusqlite::Result<Db> {
+    pub(crate) fn open_file(path: &std::path::Path) -> rusqlite::Result<Db> {
         let mut conn = Connection::open(path)?;
         let healthy = conn.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0)).is_ok_and(|s| s == "ok");
         if !healthy {
             drop(conn);
             if let Err(err) = rebuild(path) {
-                eprintln!("[lucent] could not rebuild the damaged database: {err}");
+                eprintln!("[halo] could not rebuild the damaged database: {err}");
             }
             conn = Connection::open(path)?;
         }
@@ -414,10 +415,10 @@ mod tests {
 
     #[test]
     fn a_damaged_db_is_rebuilt_and_keeps_its_readable_rows() {
-        let root = std::env::temp_dir().join(format!("lucent-damaged-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("halo-damaged-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
-        let path = root.join("lucent.db");
+        let path = root.join("halo.db");
         {
             let db = Db::open_file(&path).unwrap();
             db.kv_set("settings", "{\"theme\":\"black\"}").unwrap();
@@ -435,32 +436,32 @@ mod tests {
         assert_eq!(db.kv_get("settings").as_deref(), Some("{\"theme\":\"black\"}"));
         db.kv_set("settings", "{}").unwrap();
         assert_eq!(db.kv_get("layout").as_deref(), Some("[]"));
-        assert!(std::fs::read_dir(&root).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().starts_with("lucent.db.damaged-")));
+        assert!(std::fs::read_dir(&root).unwrap().any(|e| e.unwrap().file_name().to_string_lossy().starts_with("halo.db.damaged-")));
         drop(db);
         let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn the_winglass_folder_is_copied_once_with_the_db_renamed() {
-        let root = std::env::temp_dir().join(format!("lucent-migrate-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("halo-migrate-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
-        let (old, new) = (root.join("winglass"), root.join("lucent"));
+        let (old, new) = (root.join("winglass"), root.join("halo"));
         std::fs::create_dir_all(old.join("widget_media")).unwrap();
         std::fs::write(old.join("winglass.db"), "db").unwrap();
         std::fs::write(old.join("winglass.db-wal"), "wal").unwrap();
         std::fs::write(old.join("widget_media").join("frame-1.gif"), "gif").unwrap();
 
         assert!(migrate_dir(&old, &new).unwrap());
-        assert_eq!(std::fs::read_to_string(new.join("lucent.db")).unwrap(), "db");
-        assert_eq!(std::fs::read_to_string(new.join("lucent.db-wal")).unwrap(), "wal");
+        assert_eq!(std::fs::read_to_string(new.join("halo.db")).unwrap(), "db");
+        assert_eq!(std::fs::read_to_string(new.join("halo.db-wal")).unwrap(), "wal");
         assert_eq!(std::fs::read_to_string(new.join("widget_media").join("frame-1.gif")).unwrap(), "gif");
         assert!(old.join("winglass.db").exists(), "the old folder stays as a backup");
-        assert!(!root.join("lucent.migrating").exists());
+        assert!(!root.join("halo.migrating").exists());
 
-        // Once Lucent has its own folder, the old one is never copied over it again.
+        // Once Halo has its own folder, the old one is never copied over it again.
         std::fs::write(old.join("winglass.db"), "newer").unwrap();
         assert!(!migrate_dir(&old, &new).unwrap());
-        assert_eq!(std::fs::read_to_string(new.join("lucent.db")).unwrap(), "db");
+        assert_eq!(std::fs::read_to_string(new.join("halo.db")).unwrap(), "db");
         // Nothing to migrate on a fresh install.
         assert!(!migrate_dir(&root.join("missing"), &root.join("fresh")).unwrap());
         assert!(!root.join("fresh").exists());
@@ -469,7 +470,7 @@ mod tests {
 
     #[test]
     fn wingloss_data_wins_over_winglass_and_its_db_is_renamed() {
-        let root = std::env::temp_dir().join(format!("lucent-legacy-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("halo-legacy-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         assert_eq!(legacy_source(&root), None);
         std::fs::create_dir_all(root.join("winglass")).unwrap();
@@ -478,8 +479,28 @@ mod tests {
         assert_eq!(legacy_source(&root), Some(("wingloss", "com.wingloss.app")));
 
         std::fs::write(root.join("wingloss").join("wingloss.db"), "db").unwrap();
-        assert!(migrate_dir(&root.join("wingloss"), &root.join("lucent")).unwrap());
-        assert_eq!(std::fs::read_to_string(root.join("lucent").join("lucent.db")).unwrap(), "db");
+        assert!(migrate_dir(&root.join("wingloss"), &root.join("halo")).unwrap());
+        assert_eq!(std::fs::read_to_string(root.join("halo").join("halo.db")).unwrap(), "db");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_lucent_folder_is_copied_with_the_db_renamed() {
+        let root = std::env::temp_dir().join(format!("halo-lucent-migrate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("winglass")).unwrap();
+        std::fs::create_dir_all(root.join("lucent")).unwrap();
+        // Lucent is the newest former name: it wins over wingloss / winglass.
+        assert_eq!(legacy_source(&root), Some(("lucent", "com.ayoubyone.lucent")));
+
+        let (old, new) = (root.join("lucent"), root.join("halo"));
+        std::fs::write(old.join("lucent.db"), "db").unwrap();
+        std::fs::write(old.join("lucent.db-wal"), "wal").unwrap();
+        assert!(migrate_dir(&old, &new).unwrap());
+        assert_eq!(std::fs::read_to_string(new.join("halo.db")).unwrap(), "db");
+        assert_eq!(std::fs::read_to_string(new.join("halo.db-wal")).unwrap(), "wal");
+        assert!(old.join("lucent.db").exists(), "the old folder stays as a backup");
+        assert!(!migrate_dir(&old, &new).unwrap(), "never copied over an existing halo folder");
         let _ = std::fs::remove_dir_all(&root);
     }
 }

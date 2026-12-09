@@ -2,7 +2,7 @@
 //!
 //! Safety invariants (see CLAUDE.md):
 //! * The original AppBar state is captured once, before any modification, and mirrored to
-//!   `%APPDATA%\lucent\taskbar_state.json` so a hard-killed session can be repaired on next launch.
+//!   `%APPDATA%\halo\taskbar_state.json` so a hard-killed session can be repaired on next launch.
 //! * `restore()` is idempotent, lock-free on the hot path and safe to call from panic hooks,
 //!   console handlers and session-end messages.
 
@@ -50,12 +50,12 @@ static ORIGINAL_STATE: AtomicU32 = AtomicU32::new(u32::MAX);
 static MODIFIED: AtomicBool = AtomicBool::new(false);
 /// 0 = native, 1 = auto_hide, 2 = completely_hidden
 static CURRENT_MODE: AtomicI64 = AtomicI64::new(0);
-/// Latched by `restore_for_exit`: once lucent is quitting nothing may hide the taskbar again
+/// Latched by `restore_for_exit`: once halo is quitting nothing may hide the taskbar again
 /// (the state file is already gone, so a later hard kill could not repair it).
 static QUITTING: AtomicBool = AtomicBool::new(false);
 
 fn state_file() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|appdata| PathBuf::from(appdata).join("lucent").join("taskbar_state.json"))
+    std::env::var_os("APPDATA").map(|appdata| PathBuf::from(appdata).join("halo").join("taskbar_state.json"))
 }
 
 fn persist_original(state: u32) {
@@ -81,7 +81,7 @@ fn read_persisted() -> Option<u32> {
     serde_json::from_str::<PersistedState>(&text).ok().map(|p| p.original_state)
 }
 
-/// Explorer's own `Shell_TrayWnd`. Lucent's tray host (`tray_host`) and other shells own windows of that class too,
+/// Explorer's own `Shell_TrayWnd`. Halo's tray host (`tray_host`) and other shells own windows of that class too,
 /// above it: the real one belongs to the desktop's process.
 pub fn primary() -> Option<HWND> {
     let shell = unsafe { GetShellWindow() };
@@ -98,7 +98,7 @@ pub fn primary() -> Option<HWND> {
     None
 }
 
-/// Lucent stands in for the taskbar (hidden or auto-hidden) and is not quitting.
+/// Halo stands in for the taskbar (hidden or auto-hidden) and is not quitting.
 pub fn replaced() -> bool {
     !QUITTING.load(Ordering::SeqCst) && CURRENT_MODE.load(Ordering::SeqCst) != 0
 }
@@ -161,7 +161,7 @@ fn change_state(state: u32, wait: bool) {
     if wait {
         icons.settle(&[150, 450]);
     } else {
-        let _ = std::thread::Builder::new().name("lucent-icons-settle".into()).spawn(move || icons.settle(&[250, 800, 2000]));
+        let _ = std::thread::Builder::new().name("halo-icons-settle".into()).spawn(move || icons.settle(&[250, 800, 2000]));
     }
 }
 
@@ -181,7 +181,7 @@ fn hide_all() {
     }
 }
 
-/// Used by the guardian process after lucent died: if the state file still exists, lucent never
+/// Used by the guardian process after halo died: if the state file still exists, halo never
 /// restored, so put the taskbar back exactly as it was. Returns true when a repair happened.
 pub fn repair_from_persisted() -> bool {
     match read_persisted() {
@@ -285,7 +285,7 @@ pub fn restore_for_exit() {
     restore();
 }
 
-/// Lucent is exiting: nothing may hide the taskbar or reserve screen space again.
+/// Halo is exiting: nothing may hide the taskbar or reserve screen space again.
 pub fn quitting() -> bool {
     QUITTING.load(Ordering::SeqCst)
 }

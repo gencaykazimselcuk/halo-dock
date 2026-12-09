@@ -1,4 +1,4 @@
-; WinGlass / WinGloss -> Lucent. The product name is part of the install folder and of the uninstall key, so this
+; WinGlass / WinGloss -> Halo. The product name is part of the install folder and of the uninstall key, so this
 ; installer does not see an install under a former name as its own. It removes it here (the app copies the user's
 ; data on first start, see storage::db::migrate_legacy_data) and recreates the shortcuts that uninstall takes away,
 ; which an /UPDATE install (the auto-updater) would otherwise skip.
@@ -27,14 +27,14 @@ Var LegacyDesktopLnk
   ${EndIf}
 !macroend
 
-; "Failed to kill Lucent": Tauri's own check (Restart Manager on lucent.exe) aborts when one copy will not shut down. Lucent runs
-; helpers under the same name (the taskbar guardian, the Win-key hook), and they exit right as Lucent quits, so the
-; check raced their exit. Close Lucent gracefully first (it restores the taskbar on WM_CLOSE, invariant 2), then wait
-; up to 10 s for every lucent.exe to be gone before that check runs.
-!macro WAIT_FOR_LUCENT_EXIT
+; "Failed to kill Halo": Tauri's own check (Restart Manager on halo.exe) aborts when one copy will not shut down. Halo runs
+; helpers under the same name (the taskbar guardian, the Win-key hook), and they exit right as Halo quits, so the
+; check raced their exit. Close Halo gracefully first (it restores the taskbar on WM_CLOSE, invariant 2), then wait
+; up to 10 s for every halo.exe to be gone before that check runs.
+!macro WAIT_FOR_HALO_EXIT
   StrCpy $R7 0
   ${Do}
-    ; find exits 0 while a lucent.exe is listed.
+    ; find exits 0 while a halo.exe is listed.
     nsExec::Exec 'cmd /c tasklist /FI "IMAGENAME eq ${MAINBINARYNAME}.exe" /NH | find /I "${MAINBINARYNAME}.exe"'
     Pop $R6
     ${If} $R6 != 0
@@ -50,7 +50,7 @@ Var LegacyDesktopLnk
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
-  !insertmacro WAIT_FOR_LUCENT_EXIT
+  !insertmacro WAIT_FOR_HALO_EXIT
   StrCpy $LegacyStartMenuLnk 0
   StrCpy $LegacyDesktopLnk 0
   !insertmacro RETIRE_LEGACY_INSTALL "WinGloss"
