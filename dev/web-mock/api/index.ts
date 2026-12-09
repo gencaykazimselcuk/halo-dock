@@ -1,0 +1,9 @@
+// Mock of the `@tauri-apps/api` barrel.
+export * as core from "./core";
+export * as event from "./event";
+export * as window from "./window";
+export * as webview from "./webview";
+export * as webviewWindow from "./webviewWindow";
+export * as app from "./app";
+export * as dpi from "./dpi";
+export * as path from "./path";
