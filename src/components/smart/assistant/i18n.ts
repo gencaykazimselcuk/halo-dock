@@ -1,5 +1,5 @@
-// Assistant strings: the active locale from ./i18n/smart/assistant.ts first (the shared smart merge is English-only
-// for now), then the regular dictionary (English fallback).
+// Assistant strings: the active locale from ./i18n/smart/assistant.ts first (also merged globally by smartLocale; kept
+// so the panel never depends on the shared merge), then the regular dictionary (English fallback).
 
 import { getLang, translate, useI18n, type Lang, type Params } from "../../../i18n";
 import { assistantStrings } from "../../../i18n/smart/assistant";
