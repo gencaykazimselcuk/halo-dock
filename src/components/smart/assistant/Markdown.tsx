@@ -1,9 +1,9 @@
-// Renders the parsed markdown subset (./markdown.ts) as React elements: model output is never set as HTML.
+// Renders the parsed markdown subset (./mdParse.ts) as React elements: model output is never set as HTML.
 
 import { Check, Copy } from "lucide-react";
 import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { ipc } from "../../../lib/ipc";
-import { parseMarkdown, type Block, type Inline } from "./markdown";
+import { parseMarkdown, type Block, type Inline } from "./mdParse";
 import { useAssistantT } from "./i18n";
 
 const MONO = "ui-monospace, 'Cascadia Code', 'Cascadia Mono', Consolas, monospace";
