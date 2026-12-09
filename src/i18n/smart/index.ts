@@ -8,6 +8,7 @@ import { clipboardStrings } from "./clipboard";
 import { contextStrings } from "./context";
 import { predictStrings } from "./predict";
 import { automationsStrings } from "./automations";
+import { automationsEngineStrings } from "./automationsEngine";
 import { searchStrings } from "./search";
 import { briefingStrings } from "./briefing";
 import { designStrings } from "./design";
@@ -21,6 +22,7 @@ export const SMART_EN = {
   ...contextStrings.en,
   ...predictStrings.en,
   ...automationsStrings.en,
+  ...automationsEngineStrings.en,
   ...searchStrings.en,
   ...briefingStrings.en,
   ...designStrings.en,
