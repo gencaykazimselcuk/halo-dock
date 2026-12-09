@@ -199,6 +199,15 @@ pub fn clear() -> Vec<ClipView> {
     mutate(|entries| entries.retain(|e| e.pinned))
 }
 
+/// Full text of a text item (the list only carries a `PREVIEW_CHARS` preview): Halo's clipboard AI
+/// actions read it on demand. None for images and ids no longer in the history.
+pub fn full_text(id: u64) -> Option<String> {
+    ENTRIES.lock().iter().find(|e| e.id == id).and_then(|e| match &e.content {
+        Content::Text(text) => Some(text.clone()),
+        Content::Image { .. } => None,
+    })
+}
+
 /// Put the item back on the clipboard and paste it into the app that had focus.
 /// Returns "pasted", or "copied" when there was no window to paste into.
 pub fn paste(id: u64) -> Result<&'static str, String> {
