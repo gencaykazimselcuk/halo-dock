@@ -46,7 +46,7 @@ export const automationsStrings = {
     "automations.tpl.battery.name": "Battery saver",
     "automations.tpl.battery.desc": "Eco mode when the battery drops below 20 %.",
     "automations.tpl.homeWifi.name": "Home Wi-Fi",
-    "automations.tpl.homeWifi.desc": "Start Spotify when you get home. Set your network name first.",
+    "automations.tpl.homeWifi.desc": "Start Spotify when you get home. Set your network and pick the app first.",
 
     // Rule list
     "automations.rules.title": "Your rules",
@@ -241,7 +241,7 @@ export const automationsStrings = {
     "automations.tpl.battery.name": "Économie de batterie",
     "automations.tpl.battery.desc": "Mode éco quand la batterie passe sous 20 %.",
     "automations.tpl.homeWifi.name": "Wi-Fi maison",
-    "automations.tpl.homeWifi.desc": "Lance Spotify en rentrant. Indiquez d'abord le nom de votre réseau.",
+    "automations.tpl.homeWifi.desc": "Lance Spotify en rentrant. Indiquez d'abord votre réseau et choisissez l'app.",
 
     "automations.rules.title": "Vos règles",
     "automations.rules.desc": "Les règles s'exécutent dans le dock tant que Halo est ouvert.",
