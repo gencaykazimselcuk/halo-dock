@@ -449,6 +449,7 @@ pub fn run() {
             win32::screen_time::start(handle.clone());
             win32::telemetry::start(handle.clone());
             providers::api_poller::start(handle.clone());
+            smart::context::start(handle.clone());
             build_tray(&handle, Lang::parse(&settings.language))?;
             win32::tray_host::start(handle.clone());
             app_icon::apply(&handle);
