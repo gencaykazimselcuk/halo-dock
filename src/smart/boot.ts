@@ -2,8 +2,10 @@
 // feature adds its own one-line start call here.
 
 import { registerBuiltinTools } from "./tools/index";
+import { startReminders } from "./reminders";
 
 export function startSmart(): () => void {
   registerBuiltinTools();
+  startReminders();
   return () => {};
 }
