@@ -4,3 +4,4 @@
 pub mod ai;
 pub mod context;
 pub mod store;
+pub mod clipboard_ai;
