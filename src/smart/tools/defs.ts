@@ -11,7 +11,7 @@ export interface ToolDefData {
 
 /** Kept in sync with THEME_ORDER (src/engine/ThemeEngine.ts) by scripts/check-tools.mjs. */
 export const THEME_IDS = [
-  "liquid-glass", "matte-glass", "white", "beige",
+  "halo", "halo-light", "liquid-glass", "matte-glass", "white", "beige",
   "obsidian", "cobalt", "purple", "teal", "frost", "rose", "orange", "cerulean", "black", "transparent",
 ];
 
