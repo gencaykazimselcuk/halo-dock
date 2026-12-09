@@ -41,3 +41,16 @@ Rust backend on the `windows` crate). It is based on Lucent by Ayoub-Yone (MIT, 
 ## Cross-feature seams (stubs on main, owners fill them in)
 - `src/smart/assistantBridge.ts` — `openAssistant({prompt, autoSend})` (emits `assistant:open`), `runAssistantPrompt(prompt)`. Owner: H-03.
 - `src/smart/search/types.ts` — `SearchIntent`, `ScoredIntent` (fixed contract). `intents.ts` `parseIntents()` and `frecency.ts` `recordPick()/frecencyBoost()` — owner H-10. Rendering/executing intents — H-11.
+
+## UI primitives
+- **Tokens** (`src/index.css`, `:root`, theme-independent): radius `--lb-r-xs…2xl/pill`, spacing `--lb-space-1…6` (4 px grid),
+  type `--lb-fs-2xs…2xl`, elevation `--lb-elev-1…3`, `--lb-hairline`, motion `--lb-dur-*` / `--lb-ease-*` / `--lb-press-scale`
+  (collapse under reduced motion), focus `--lb-focus-color/-width/-offset`, halo ring `--lb-halo-1..3` + `--lb-halo-gradient`
+  (set per theme by `applyTheme`; accent-derived when a theme has no `halo`). `.lb-num` = tabular figures for numeric readouts.
+- **Components** (`src/components/ui.tsx`): `Button` (`variant` primary/secondary/ghost/danger, `size` sm/md; 0.98 press),
+  `HaloBadge` (pill, tones halo/neutral/accent/success/warn/danger — "AI", "Local"), `Shimmer` (skeleton line, `lines`),
+  `GlowRing` (halo ring + glow around a child; `animate` drifts it — keep it off the idle dock), `EmptyState`
+  (icon + title + hint + action), `ICON` (lucide sizes sm 13 / md 15 / lg 18, stroke 2.1).
+- Loops on decorations must be stepped and stop under `html[data-eco="true"]` and `prefers-reduced-motion`.
+- Themes: `halo` (default, graphite liquid glass — listed in Rust `uses_glass_capture`) and `halo-light` (solid pearl).
+  Active indicators should use `.lb-indicator[data-active="true"]` to get the halo gradient on the Halo themes.

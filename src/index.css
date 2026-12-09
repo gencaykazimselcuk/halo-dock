@@ -72,6 +72,318 @@ html[dir="rtl"] {
   font-feature-settings: "tnum" 1;
 }
 
+/* ---------------------------------------------------------------- Design tokens (H-13)
+   One scale for every surface. Themes (ThemeEngine.applyTheme) set the colours and the size preset the dock
+   metrics; the tokens below are theme-independent and inherited by every window, so new components built from
+   ui.tsx / these variables match without extra work. */
+:root {
+  /* Radius scale. Popovers use --lb-menu-radius; rows inside it stay concentric (outer − padding). */
+  --lb-r-xs: 6px;
+  --lb-r-sm: 8px;
+  --lb-r-md: 12px;
+  --lb-r-lg: 16px;
+  --lb-r-xl: 20px;
+  --lb-r-2xl: 24px;
+  --lb-r-pill: 9999px;
+  /* Spacing (4 px grid). */
+  --lb-space-1: 4px;
+  --lb-space-2: 8px;
+  --lb-space-3: 12px;
+  --lb-space-4: 16px;
+  --lb-space-5: 20px;
+  --lb-space-6: 24px;
+  /* Type scale (Settings, menus, flyouts; the dock itself sizes from --lb-font / --lb-small / --lb-large). */
+  --lb-fs-2xs: 10px;
+  --lb-fs-xs: 10.5px;
+  --lb-fs-sm: 11.5px;
+  --lb-fs-base: 12.5px;
+  --lb-fs-md: 13.5px;
+  --lb-fs-lg: 15px;
+  --lb-fs-xl: 20px;
+  --lb-fs-2xl: 26px;
+  /* Elevation: hairline lip + soft drop, darker on dark themes through the theme shadow. */
+  --lb-elev-1: 0 1px 2px rgb(0 0 0 / 0.18), 0 2px 8px -2px rgb(0 0 0 / 0.18);
+  --lb-elev-2: 0 4px 14px -4px rgb(0 0 0 / 0.32), 0 1px 3px rgb(0 0 0 / 0.16);
+  --lb-elev-3: 0 18px 48px -12px rgb(0 0 0 / 0.5), 0 4px 14px -6px rgb(0 0 0 / 0.3);
+  --lb-hairline: color-mix(in oklch, var(--lb-text) 11%, transparent);
+  --lb-lip: inset 0 1px 0 rgb(255 255 255 / 0.12);
+  /* Motion. Press = 0.98 within 120–160 ms; reduced motion and « Mode économie » collapse the loops below. */
+  --lb-dur-instant: 90ms;
+  --lb-dur-fast: 120ms;
+  --lb-dur-base: 160ms;
+  --lb-dur-slow: 240ms;
+  --lb-dur-enter: 220ms;
+  --lb-dur-exit: 150ms;
+  --lb-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --lb-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --lb-ease-inout: cubic-bezier(0.4, 0, 0.2, 1);
+  --lb-ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --lb-press-scale: 0.98;
+  /* Focus ring: always visible on keyboard focus, accent-tinted, offset so it never sits on the fill. */
+  --lb-focus-color: var(--lb-accent);
+  --lb-focus-width: 2px;
+  --lb-focus-offset: 2px;
+  /* Icon sizes / stroke (lucide). */
+  --lb-icon-sm: 13px;
+  --lb-icon-md: 15px;
+  --lb-icon-lg: 18px;
+  --lb-icon-stroke: 2.1;
+  /* The halo ring (ThemeEngine sets the three stops per theme; accent-derived defaults here). */
+  --lb-halo-1: var(--lb-accent);
+  --lb-halo-2: color-mix(in oklch, var(--lb-accent), white 28%);
+  --lb-halo-3: color-mix(in oklch, var(--lb-accent), #bf5af2 40%);
+  --lb-halo-gradient: linear-gradient(120deg in oklch, var(--lb-halo-1), var(--lb-halo-2) 55%, var(--lb-halo-3));
+  --lb-halo-glow: 0 0 0 1px color-mix(in oklch, var(--lb-halo-2) 40%, transparent), 0 0 18px -4px color-mix(in oklch, var(--lb-halo-2) 60%, transparent);
+}
+/* The ring's angle, registered so a slow stepped spin interpolates (Settings / flyouts only, never the idle dock). */
+@property --lb-halo-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes lb-halo-spin {
+  to {
+    --lb-halo-angle: 360deg;
+  }
+}
+/* The signature themes tint the keyboard focus with the ring too. */
+:is([data-theme="halo"], [data-theme="halo-light"]) {
+  --lb-focus-color: var(--lb-halo-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lb-dur-instant: 1ms;
+    --lb-dur-fast: 1ms;
+    --lb-dur-base: 1ms;
+    --lb-dur-slow: 1ms;
+    --lb-dur-enter: 1ms;
+    --lb-dur-exit: 1ms;
+    --lb-press-scale: 1;
+  }
+}
+
+/* Numeric readouts: tabular, lining figures (percentages, clocks, counters, badges). */
+.lb-num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+/* ---------------------------------------------------------------- Shared presentational helpers (ui.tsx)
+   HaloBadge, Shimmer, GlowRing, EmptyState. Paint-only; their loops stop under reduced motion, eco and a hidden dock. */
+.lb-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 16px;
+  padding: 0 6px;
+  border-radius: var(--lb-r-pill);
+  font-size: var(--lb-fs-2xs);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--lb-text);
+  background: color-mix(in oklch, var(--lb-text) 8%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lb-hairline);
+  font-variant-numeric: tabular-nums;
+}
+.lb-badge[data-tone="halo"] {
+  color: var(--lb-text);
+  background:
+    linear-gradient(120deg in oklch, color-mix(in oklch, var(--lb-halo-1) 22%, transparent), color-mix(in oklch, var(--lb-halo-3) 22%, transparent));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lb-halo-2) 48%, transparent);
+}
+.lb-badge[data-tone="accent"] {
+  background: color-mix(in oklch, var(--lb-accent) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lb-accent) 45%, transparent);
+}
+.lb-badge[data-tone="success"] {
+  color: var(--lb-green);
+  background: color-mix(in oklch, var(--lb-green) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lb-green) 35%, transparent);
+}
+.lb-badge[data-tone="warn"] {
+  color: var(--lb-amber);
+  background: color-mix(in oklch, var(--lb-amber) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lb-amber) 35%, transparent);
+}
+.lb-badge[data-tone="danger"] {
+  color: var(--lb-red);
+  background: color-mix(in oklch, var(--lb-red) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lb-red) 35%, transparent);
+}
+
+/* Loading skeleton line: a soft sheen sweeps across (transform only, stepped ~20 updates/s). */
+.lb-shimmer {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--lb-r-pill);
+  background: color-mix(in oklch, var(--lb-text) 9%, transparent);
+}
+.lb-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  translate: -100% 0;
+  background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--lb-text) 12%, transparent), transparent);
+  animation: lb-shimmer 1.4s steps(28) infinite;
+}
+@keyframes lb-shimmer {
+  to {
+    translate: 100% 0;
+  }
+}
+
+/* Halo ring around any element: a 1.5 px conic gradient ring plus a soft glow. `data-animate` spins it slowly. */
+.lb-glow-ring {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--lb-ring-radius, 9999px);
+}
+.lb-glow-ring::before,
+.lb-glow-ring::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--lb-ring-gap, 0px));
+  border-radius: inherit;
+  pointer-events: none;
+}
+.lb-glow-ring::before {
+  z-index: 1;
+  padding: var(--lb-ring-width, 1.5px);
+  background: conic-gradient(from var(--lb-halo-angle) in oklch, var(--lb-halo-1), var(--lb-halo-2), var(--lb-halo-3), var(--lb-halo-1));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.lb-glow-ring::after {
+  z-index: -1;
+  background: conic-gradient(from var(--lb-halo-angle) in oklch, var(--lb-halo-1), var(--lb-halo-2), var(--lb-halo-3), var(--lb-halo-1));
+  filter: blur(var(--lb-ring-blur, 10px));
+  opacity: var(--lb-ring-glow, 0.35);
+}
+.lb-glow-ring[data-ring="off"]::before,
+.lb-glow-ring[data-ring="off"]::after {
+  display: none;
+}
+.lb-glow-ring[data-animate]::before,
+.lb-glow-ring[data-animate]::after {
+  /* 6 updates a second: reads as a slow drift, costs next to nothing. */
+  animation: lb-halo-spin 9s steps(54) infinite;
+}
+
+.lb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lb-space-2);
+  padding: var(--lb-space-6) var(--lb-space-4);
+  text-align: center;
+}
+.lb-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--lb-r-md);
+  color: var(--lb-muted);
+  background: color-mix(in oklch, var(--lb-text) 6%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lb-hairline);
+}
+.lb-empty-title {
+  margin: var(--lb-space-1) 0 0;
+  font-size: var(--lb-fs-md);
+  font-weight: 600;
+  color: var(--lb-text);
+}
+.lb-empty-hint {
+  margin: 0;
+  max-width: 300px;
+  font-size: var(--lb-fs-sm);
+  line-height: 1.45;
+  color: var(--lb-muted);
+}
+
+/* Generic buttons for new components (ui.tsx `Button`): same press / focus / disabled language everywhere. */
+.lb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--lb-r-pill);
+  font-size: var(--lb-fs-base);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--lb-text);
+  background: color-mix(in oklch, var(--lb-text) 8%, transparent);
+  box-shadow: inset 0 0 0 1px var(--lb-hairline);
+  cursor: default;
+  transition:
+    background-color var(--lb-dur-base) var(--lb-ease-out),
+    box-shadow var(--lb-dur-base) var(--lb-ease-out),
+    scale var(--lb-dur-fast) var(--lb-ease-out),
+    opacity var(--lb-dur-base) ease;
+}
+.lb-btn:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--lb-text) 13%, transparent);
+}
+.lb-btn[data-size="sm"] {
+  height: 24px;
+  padding: 0 10px;
+  font-size: var(--lb-fs-sm);
+}
+.lb-btn[data-variant="ghost"] {
+  background: transparent;
+  box-shadow: none;
+}
+.lb-btn[data-variant="ghost"]:hover:not(:disabled) {
+  background: var(--lb-card-hover);
+}
+.lb-btn[data-variant="primary"] {
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in oklch, var(--lb-accent), white 10%), var(--lb-accent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 4px 14px -4px color-mix(in oklch, var(--lb-accent) 70%, transparent);
+}
+.lb-btn[data-variant="primary"]:hover:not(:disabled) {
+  background: linear-gradient(180deg, color-mix(in oklch, var(--lb-accent), white 18%), color-mix(in oklch, var(--lb-accent), white 6%));
+}
+.lb-btn[data-variant="danger"] {
+  color: #fff;
+  background: linear-gradient(180deg, #ef4444, #dc2626);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 4px 14px -4px rgb(220 38 38 / 0.6);
+}
+/* Halo themes: the primary action is the luminous one (ink on light fill, the ring around it). */
+:is([data-theme="halo"], [data-theme="halo-light"]) .lb-btn[data-variant="primary"] {
+  color: var(--lb-halo-ink, #0d0f14);
+  background: linear-gradient(120deg in oklch, color-mix(in oklch, var(--lb-halo-1), white 42%), color-mix(in oklch, var(--lb-halo-2), white 46%) 55%, color-mix(in oklch, var(--lb-halo-3), white 42%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), var(--lb-halo-glow);
+}
+
+/* Shared press / disabled language: buttons settle to 0.98 under the pointer (dock icons keep their own 0.92). */
+:is(.lb-btn, .lgs-btn, .lgs-primary, .lgs-violet, .lgs-danger, .lgs-seg > button, .lgw-choice, .lb-row, .lb-preview-ctl):active:not(:disabled) {
+  scale: var(--lb-press-scale);
+}
+:is(.lb-btn, .lgs-btn, .lgs-primary, .lgs-violet, .lgs-danger):disabled {
+  opacity: 0.42;
+  cursor: default;
+  filter: saturate(0.6);
+  box-shadow: none;
+}
+/* Every loop on a decoration stops in « Mode économie » and under reduced motion. */
+html[data-eco="true"] :is(.lb-glow-ring, .lb-shimmer, .lb-halo-anim)::before,
+html[data-eco="true"] :is(.lb-glow-ring, .lb-shimmer, .lb-halo-anim)::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.lb-glow-ring, .lb-shimmer, .lb-halo-anim)::before,
+  :is(.lb-glow-ring, .lb-shimmer, .lb-halo-anim)::after {
+    animation: none !important;
+  }
+}
+
 html,
 body,
 #root {
@@ -187,7 +499,7 @@ textarea {
 .lb-card {
   background: var(--lb-card);
   border-radius: var(--lb-card-radius);
-  transition: background-color 160ms ease;
+  transition: background-color var(--lb-dur-base) var(--lb-ease-out);
 }
 .lb-card:hover {
   background: var(--lb-card-hover);
@@ -204,7 +516,7 @@ textarea {
 
 /* Hoverable list row (volume devices, launcher results). */
 .lb-row {
-  transition: background-color 120ms ease;
+  transition: background-color var(--lb-dur-fast) var(--lb-ease-out), scale var(--lb-dur-fast) var(--lb-ease-out);
 }
 .lb-row:hover {
   background: var(--lb-card-hover);
@@ -228,7 +540,11 @@ textarea {
   background: transparent;
   border-radius: 999px;
   cursor: default;
-  transition: background-color 140ms ease, transform 120ms ease;
+  transition: background-color var(--lb-dur-base) var(--lb-ease-out), transform var(--lb-dur-fast) var(--lb-ease-out), opacity var(--lb-dur-base) ease;
+}
+.lb-icon-btn:disabled {
+  opacity: 0.4;
+  pointer-events: none;
 }
 .lb-icon-btn:hover {
   background: var(--lb-card-hover);
@@ -238,8 +554,12 @@ textarea {
 }
 .lb-icon-btn:focus-visible,
 .lb-focus:focus-visible {
-  outline: 2px solid var(--lb-accent);
-  outline-offset: 1px;
+  outline: var(--lb-focus-width) solid var(--lb-focus-color);
+  outline-offset: var(--lb-focus-offset);
+}
+/* Inside the bar the strip clips: the ring hugs the tile. */
+.lb-pill {
+  --lb-focus-offset: 1px;
 }
 
 @keyframes lb-toast-in-up {
@@ -316,7 +636,7 @@ html[data-window="settings"][data-closing="true"] #root > * {
 @keyframes lb-pop-in {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
@@ -335,7 +655,7 @@ html[data-window="settings"][data-closing="true"] #root > * {
 
 .lb-pop {
   /* Expo-out: arrives fast, settles softly (no overshoot wobble on a 140 ms snap). */
-  animation: lb-pop-in 210ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: lb-pop-in var(--lb-dur-enter) cubic-bezier(0.16, 1, 0.3, 1);
 }
 /* « Micro »: recording dot while an app is listening (a whole call long). Stepped like every loop on the dock:
    ~15 updates/s instead of re-presenting the transparent dock window at the display rate. */
@@ -1494,6 +1814,23 @@ html[data-preview="on"] .lb-mag-label {
   color: var(--lb-text);
   box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.1);
 }
+.lgs :is(input:not([type="range"], [type="checkbox"], [type="color"], .bg-transparent), select, textarea) {
+  transition: box-shadow var(--lb-dur-base) var(--lb-ease-out), background-color var(--lb-dur-base) var(--lb-ease-out);
+}
+.lgs :is(input:not([type="range"], [type="checkbox"], [type="color"], .bg-transparent), select, textarea):hover,
+.lgs label:has(> input.bg-transparent):hover {
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(255 255 255 / 0.18);
+}
+/* A focused field shows its ring (the inputs drop the outline for `outline-none`). */
+.lgs :is(input:not([type="range"], [type="checkbox"], [type="color"], .bg-transparent), select, textarea):focus-visible,
+.lgs label:has(> input.bg-transparent:focus-visible) {
+  outline: none;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35), 0 0 0 1.5px color-mix(in oklch, var(--lb-focus-color) 85%, transparent), 0 0 0 4px color-mix(in oklch, var(--lb-focus-color) 22%, transparent);
+}
+.lgs :is(input, select, textarea):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
 /* Doubled class: ties the pill rule above (0,2,1) and wins by order; its 9999 px radius clipped multi-line text. */
 .lgs.lgs textarea {
   border-radius: 16px;
@@ -1511,7 +1848,7 @@ html[data-preview="on"] .lb-mag-label {
 }
 .lgs-seg > button {
   background: transparent;
-  transition: scale 140ms ease;
+  transition: scale var(--lb-dur-fast) var(--lb-ease-out), background-color var(--lb-dur-base) var(--lb-ease-out), color var(--lb-dur-base) var(--lb-ease-out), box-shadow var(--lb-dur-base) var(--lb-ease-out);
 }
 .lgs-seg > button[aria-checked="true"],
 .lgs .lb-glass-capsule {
@@ -1525,14 +1862,21 @@ html[data-preview="on"] .lb-mag-label {
 .lgs-danger {
   border: 0;
   border-radius: 9999px;
-  transition: scale 140ms ease;
+  transition: scale var(--lb-dur-fast) var(--lb-ease-out), filter var(--lb-dur-base) var(--lb-ease-out), background-color var(--lb-dur-base) var(--lb-ease-out), opacity var(--lb-dur-base) ease;
 }
+/* Hover lifts the fill a touch; the press settles to 0.98 (shared rule above). No size jump on hover. */
 .lgs-btn:hover:not(:disabled),
 .lgs-primary:hover:not(:disabled),
 .lgs-violet:hover:not(:disabled),
-.lgs-danger:hover:not(:disabled),
-.lgs-seg > button:hover:not(:disabled) {
-  scale: 1.02;
+.lgs-danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.lgs-btn:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.13);
+}
+.lgs-seg > button:hover:not(:disabled):not([aria-checked="true"]) {
+  color: var(--lb-text) !important;
+  background: rgb(255 255 255 / 0.05);
 }
 .lgs-btn {
   background: rgb(255 255 255 / 0.08);
@@ -1582,7 +1926,7 @@ html[data-preview="on"] .lb-mag-label {
 :root {
   --th-ink: var(--lb-text);
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs {
   --lb-text: var(--th-ink);
   --lb-muted: color-mix(in oklch, var(--th-ink) 74%, transparent);
   --lb-faint: color-mix(in oklch, var(--th-ink) 60%, transparent);
@@ -1597,70 +1941,70 @@ html[data-preview="on"] .lb-mag-label {
   background: var(--lb-surface);
 }
 /* Status colours dark enough to read on the light tiles. */
-:is([data-theme="beige"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"]) .lgs {
+:is([data-theme="beige"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="halo-light"]) .lgs {
   --lb-green: oklch(52% 0.14 150);
   --lb-red: oklch(52% 0.19 25);
   --lb-amber: oklch(58% 0.13 70);
 }
 /* No desktop behind a matte window: the capture and its smoke stay hidden. */
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs > [aria-hidden].absolute {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs > [aria-hidden].absolute {
   display: none;
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs::after {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs::after {
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 12%, transparent);
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) :is(.lgs-main, .lgs-side) {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) :is(.lgs-main, .lgs-side) {
   --lb-text: var(--th-ink);
   --lb-muted: color-mix(in oklch, var(--th-ink) 74%, transparent);
   --lb-faint: color-mix(in oklch, var(--th-ink) 60%, transparent);
   backdrop-filter: none;
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-main {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs-main {
   background: color-mix(in oklch, var(--lb-surface), var(--th-ink) 4%);
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 8%, transparent);
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgs-side,
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-main .lgs-glass {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs .lgs-side,
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs-main .lgs-glass {
   background: color-mix(in oklch, var(--lb-surface), var(--th-ink) 7%);
   border: 1px solid color-mix(in oklch, var(--th-ink) 10%, transparent);
   box-shadow: none;
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs :is(input:not([type="range"], [type="checkbox"], [type="color"], .bg-transparent), select, textarea),
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs label:has(> input.bg-transparent),
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-seg,
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgw-stage {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs :is(input:not([type="range"], [type="checkbox"], [type="color"], .bg-transparent), select, textarea),
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs label:has(> input.bg-transparent),
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs-seg,
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs .lgw-stage {
   background: color-mix(in oklch, var(--th-ink) 7%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 10%, transparent);
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-seg > button[aria-checked="true"],
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lb-glass-capsule {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs-seg > button[aria-checked="true"],
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs .lb-glass-capsule {
   background: var(--lb-surface);
   box-shadow: 0 0 0 1px color-mix(in oklch, var(--th-ink) 22%, transparent);
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-btn {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs-btn {
   background: color-mix(in oklch, var(--th-ink) 7%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--th-ink) 14%, transparent);
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-primary {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs-primary {
   background: var(--th-ink);
   color: var(--lb-surface);
   box-shadow: none;
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs-orb {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs-orb {
   border-color: color-mix(in oklch, var(--th-ink) 30%, transparent);
   background: transparent;
   box-shadow: none;
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgw-choice {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs .lgw-choice {
   border-color: color-mix(in oklch, var(--th-ink) 12%, transparent);
   background: transparent;
   box-shadow: none;
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgw-choice[aria-checked="true"] {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs .lgw-choice[aria-checked="true"] {
   border-color: color-mix(in oklch, var(--th-ink) 60%, transparent);
   background: color-mix(in oklch, var(--th-ink) 8%, transparent);
 }
-:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"]) .lgs .lgw-dock {
+:is([data-theme="beige"], [data-theme="obsidian"], [data-theme="cobalt"], [data-theme="purple"], [data-theme="teal"], [data-theme="frost"], [data-theme="rose"], [data-theme="orange"], [data-theme="cerulean"], [data-theme="black"], [data-theme="halo-light"]) .lgs .lgw-dock {
   background: color-mix(in oklch, var(--th-ink) 16%, transparent);
   box-shadow: 0 0 0 1px color-mix(in oklch, var(--th-ink) 18%, transparent);
 }
@@ -1926,4 +2270,179 @@ html[data-eco="true"] .lb-frame-preset {
 .lb-frame:hover .lb-frame-resize::after,
 .lb-frame-resize:active::after {
   opacity: 1;
+}
+
+/* ---------------------------------------------------------------- Halo signature themes (H-13)
+   `halo`: deep graphite liquid glass (the shader, OPTICS.halo) + a luminous cyan → violet → rose ring on what is
+   focused or active. `halo-light`: its pearl pair. Settings in `halo` keeps the dark glass; `halo-light` takes the
+   matte-theme treatment (its own surface and ink). Loops are stepped, run only outside the idle dock, and stop in
+   « Mode économie » / reduced motion. */
+:is([data-theme="halo"], [data-theme="halo-light"]) {
+  --lb-set-accent: var(--lb-halo-1);
+  /* Gel switches fill with the ring's first two stops. */
+  --gel-top: color-mix(in oklch, var(--lb-halo-1), white 6%);
+  --gel-bottom: var(--lb-halo-2);
+  --lgt-glow: var(--lb-halo-2);
+}
+[data-theme="halo"] {
+  --lb-halo-ink: #0d0f14;
+}
+[data-theme="halo-light"] {
+  --lb-halo-ink: #0d0f14;
+}
+
+/* The Start tile wears the ring as a hairline at rest (static: the dock window never repaints for it). */
+:is([data-theme="halo"], [data-theme="halo-light"]) .lb-pill .lb-winbtn::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(135deg in oklch, color-mix(in oklch, var(--lb-halo-1) 85%, transparent), color-mix(in oklch, var(--lb-halo-2) 55%, transparent) 50%, color-mix(in oklch, var(--lb-halo-3) 80%, transparent));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.8;
+  transition: opacity var(--lb-dur-base) var(--lb-ease-out);
+}
+:is([data-theme="halo"], [data-theme="halo-light"]) .lb-pill .lb-winbtn:hover::before {
+  opacity: 1;
+}
+:is([data-theme="halo"], [data-theme="halo-light"]) .lb-pill[data-outline="off"] .lb-winbtn::before {
+  display: none;
+}
+/* Active app indicator: the ring's gradient with a soft glow. `.lb-indicator[data-active="true"]` is the supported
+   hook; the second selector reaches the current PinnedRunningApps dot (14 px wide only while its app is focused)
+   until it adopts the class, and simply stops matching if that markup changes. */
+:is([data-theme="halo"], [data-theme="halo-light"]) .lb-indicator[data-active="true"],
+:is([data-theme="halo"], [data-theme="halo-light"]) [data-app-id] > span.absolute.rounded-full[style*="width: 14px"] {
+  background: var(--lb-halo-gradient) !important;
+  box-shadow: 0 0 6px 0 color-mix(in oklch, var(--lb-halo-2) 70%, transparent), 0 0 1px color-mix(in oklch, var(--lb-halo-1) 90%, transparent);
+}
+.lb-indicator[data-active="true"] {
+  background: var(--lb-accent);
+}
+
+/* Window previews: the focused window carries the ring. */
+:is([data-theme="halo"], [data-theme="halo-light"]) .lb-preview-item[data-active="true"] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lb-halo-2) 70%, transparent), 0 0 14px -4px color-mix(in oklch, var(--lb-halo-2) 60%, transparent);
+}
+
+/* Settings: the selected nav row is a lit capsule inside a slow-drifting halo ring. */
+:is([data-theme="halo"], [data-theme="halo-light"]) .lgs .lgs-side .lb-glass-capsule {
+  position: relative;
+  isolation: isolate;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 6px 18px -8px color-mix(in oklch, var(--lb-halo-2) 70%, transparent);
+}
+:is([data-theme="halo"], [data-theme="halo-light"]) .lgs .lgs-side .lb-glass-capsule::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: conic-gradient(from var(--lb-halo-angle) in oklch, var(--lb-halo-1), var(--lb-halo-2), var(--lb-halo-3), var(--lb-halo-1));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0.85;
+  animation: lb-halo-spin 9s steps(54) infinite;
+}
+/* Segmented controls and the window-motion cards: the ring's colour instead of the mint edge. */
+[data-theme="halo"] .lgs-seg > button[aria-checked="true"],
+[data-theme="halo"] .lgs .lgs-main .lb-glass-capsule {
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--lb-halo-2) 60%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 4px 14px -4px rgb(0 0 0 / 0.5);
+}
+[data-theme="halo"] .lgs .lgw-choice[aria-checked="true"] {
+  border-color: color-mix(in oklch, var(--lb-halo-2) 65%, transparent);
+  background: linear-gradient(180deg in oklch, color-mix(in oklch, var(--lb-halo-2) 16%, transparent), rgb(255 255 255 / 0.03));
+}
+/* Primary action: luminous fill with graphite ink (AA: ~12:1), glow from the ring; the ring spins while focused. */
+:is([data-theme="halo"], [data-theme="halo-light"]) .lgs-primary {
+  position: relative;
+  color: var(--lb-halo-ink);
+  text-shadow: none;
+  background: linear-gradient(120deg in oklch, color-mix(in oklch, var(--lb-halo-1), white 42%), color-mix(in oklch, var(--lb-halo-2), white 48%) 55%, color-mix(in oklch, var(--lb-halo-3), white 42%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 -1px 0 rgb(0 0 0 / 0.08), 0 0 0 1px color-mix(in oklch, var(--lb-halo-2) 45%, transparent), 0 6px 20px -6px color-mix(in oklch, var(--lb-halo-2) 75%, transparent);
+}
+:is([data-theme="halo"], [data-theme="halo-light"]) .lgs-primary:focus-visible {
+  outline: none;
+}
+:is([data-theme="halo"], [data-theme="halo-light"]) :is(.lgs-primary, .lb-btn[data-variant="primary"]):focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  padding: 2px;
+  pointer-events: none;
+  background: conic-gradient(from var(--lb-halo-angle) in oklch, var(--lb-halo-1), var(--lb-halo-2), var(--lb-halo-3), var(--lb-halo-1));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: lb-halo-spin 6s steps(48) infinite;
+}
+:is([data-theme="halo"], [data-theme="halo-light"]) .lb-btn[data-variant="primary"] {
+  position: relative;
+}
+html[data-eco="true"] :is(.lgs-side .lb-glass-capsule, .lgs-primary, .lb-btn)::before,
+html[data-eco="true"] :is(.lgs-side .lb-glass-capsule, .lgs-primary, .lb-btn)::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.lgs-side .lb-glass-capsule, .lgs-primary, .lb-btn)::before,
+  :is(.lgs-side .lb-glass-capsule, .lgs-primary, .lb-btn)::after {
+    animation: none !important;
+  }
+}
+/* Graphite glass panels in Settings: a cooler, deeper slab than the generic dark glass. */
+[data-theme="halo"] .lgs-main {
+  background: rgb(15 16 21 / 0.95);
+}
+[data-theme="halo"] .lgs .lgs-side {
+  background: rgb(20 21 28 / 0.9);
+}
+[data-theme="halo"] .lgs-main .lgs-glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0) 40%), rgb(26 28 36 / 0.94);
+  border-color: rgb(255 255 255 / 0.1);
+}
+[data-theme="halo"] .lgs-orb {
+  border-color: color-mix(in oklch, var(--lb-halo-2) 45%, transparent);
+  background: radial-gradient(circle at 35% 30%, color-mix(in oklch, var(--lb-halo-1) 40%, transparent), transparent 70%);
+  box-shadow: 0 0 10px -2px color-mix(in oklch, var(--lb-halo-2) 55%, transparent);
+}
+
+/* Focused fields win over every theme's recessed-field rule (doubled class). */
+.lgs.lgs :is(input:not([type="range"], [type="checkbox"], [type="color"], .bg-transparent), select, textarea):focus-visible,
+.lgs.lgs label:has(> input.bg-transparent:focus-visible) {
+  outline: none;
+  box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--lb-focus-color) 85%, transparent), 0 0 0 4px color-mix(in oklch, var(--lb-focus-color) 22%, transparent);
+}
+
+/* Context menus: rows ease their highlight; the separator is a hairline. */
+.lb-menu-item {
+  transition: background-color var(--lb-dur-fast) var(--lb-ease-out), color var(--lb-dur-fast) var(--lb-ease-out);
+}
+.lb-menu-item:focus-visible {
+  outline: var(--lb-focus-width) solid var(--lb-focus-color);
+  outline-offset: -1px;
+}
+.lb-menu-item:disabled {
+  cursor: default;
+}
+.lb-menu-sep {
+  background: var(--lb-hairline);
+}
+
+/* Toasts: tinted icon tile, eased exit. */
+.lb-toast-icon {
+  background: color-mix(in oklch, var(--lb-toast-tint, var(--lb-accent)) 16%, var(--lb-card));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lb-toast-tint, var(--lb-accent)) 28%, transparent);
+}
+
+/* Window preview thumbnails: a recessed well with a hairline (lighter on the light themes). */
+.lb-preview-thumb {
+  background: rgb(0 0 0 / 0.28);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+[data-scheme="light"] .lb-preview-thumb {
+  background: rgb(0 0 0 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06);
 }

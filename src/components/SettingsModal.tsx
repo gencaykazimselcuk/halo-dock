@@ -52,7 +52,7 @@ import { smartFilter } from "../lib/smartSearch";
 import { CATEGORIES, WIDGETS, categoryLabel, getWidget, newInstance, sanitizeLayout, searchWidgets, widgetDescription, widgetName } from "../widgets/WidgetRegistry";
 import { STARTER_RECIPES, applyRecipeSettings, parseRecipe, recipeFrom, type Recipe } from "../lib/recipes";
 import { AI_PROVIDERS, useHub } from "../engine/DataHub";
-import { appIconUrl, DEFAULT_FROST_LEVEL, GLASS_STYLE_ORDER, GLASS_STYLES, GLASS_TINT_ORDER, GLASS_TINTS, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, activeGlassStyle } from "../engine/ThemeEngine";
+import { appIconUrl, DEFAULT_FROST_LEVEL, DEFAULT_THEME, GLASS_STYLE_ORDER, GLASS_STYLES, GLASS_TINT_ORDER, GLASS_TINTS, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, activeGlassStyle } from "../engine/ThemeEngine";
 import { patchSettings, useSettings } from "../lib/hooks";
 import { clamp, formatPercent } from "../lib/format";
 import { broadcast, errorMessage, ipc, subscribe } from "../lib/ipc";
@@ -212,10 +212,10 @@ function Section(props: { title: string; description?: string; children: ReactNo
       className="lgs-glass flex min-w-0 flex-col rounded-[24px] p-5"
       style={{ gridColumn: props.span === 1 ? "span 1" : "1 / -1" }}
     >
-      <div className="mb-1 flex items-start gap-2">
+      <div className="mb-2 flex items-start gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="m-0 text-[13px] font-semibold">{props.title}</h3>
-          {props.description && <p className="m-0 mt-0.5 text-[11.5px] lb-muted">{props.description}</p>}
+          <h3 className="m-0 text-[13.5px] font-semibold leading-tight tracking-[-0.005em]">{props.title}</h3>
+          {props.description && <p className="m-0 mt-1 text-[11.5px] leading-snug lb-muted">{props.description}</p>}
         </div>
         {props.aside ?? <span className="lgs-orb" aria-hidden="true" />}
       </div>
@@ -232,10 +232,10 @@ const SUPPORT_URL = "https://github.com/gencaykazimselcuk/halo-dock";
 
 function Row(props: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div data-setting={props.label} className="flex items-center gap-4 border-0 border-t border-solid py-2.5 first:border-t-0" style={{ borderColor: "var(--g-hair)" }}>
+    <div data-setting={props.label} className="flex min-h-[44px] items-center gap-4 border-0 border-t border-solid py-2.5 first:border-t-0" style={{ borderColor: "var(--g-hair)" }}>
       <div className="min-w-0 flex-1">
-        <div className="text-[12.5px]" style={{ overflowWrap: "anywhere" }}>{props.label}</div>
-        {props.hint && <div className="text-[11px] lb-muted">{props.hint}</div>}
+        <div className="text-[12.5px] font-medium leading-snug" style={{ overflowWrap: "anywhere" }}>{props.label}</div>
+        {props.hint && <div className="mt-0.5 text-[11px] leading-snug lb-muted">{props.hint}</div>}
       </div>
       <div className="flex shrink-0 items-center gap-2">{props.children}</div>
     </div>
@@ -252,8 +252,8 @@ function Segmented<T extends string>(props: { value: T; options: Array<{ value: 
             key={o.value}
             role="radio"
             aria-checked={active}
-            className="lb-focus whitespace-nowrap rounded-full border-none px-3 py-1 text-[12px]"
-            style={{ fontWeight: active ? 600 : 450, color: active ? "var(--lb-text)" : "var(--lb-muted)" }}
+            className="lb-focus whitespace-nowrap rounded-full border-none px-3 py-1 text-[12px] tabular-nums"
+            style={{ fontWeight: active ? 600 : 500, color: active ? "var(--lb-text)" : "var(--lb-muted)" }}
             onClick={() => props.onChange(o.value)}
           >
             {o.label}
@@ -686,6 +686,9 @@ function AppearanceTab({ s }: { s: Settings }) {
                   style={{
                     background: id === "transparent"
                       ? "repeating-conic-gradient(rgb(255 255 255 / 0.22) 0 25%, transparent 0 50%) 0 0 / 11px 11px"
+                      : tokens.halo
+                      // The Halo pair: a graphite / pearl core inside its luminous ring.
+                      ? `radial-gradient(circle at 32% 28%, rgb(255 255 255 / ${tokens.scheme === "dark" ? 0.3 : 0.7}), transparent 42%), radial-gradient(closest-side, ${tokens.scheme === "dark" ? "#17181E" : "#F4F5F8"} 82%, transparent 86%), conic-gradient(from 200deg in oklch, ${tokens.halo[0]}, ${tokens.halo[1]}, ${tokens.halo[2]}, ${tokens.halo[0]})`
                       : tokens.usesGlassShader
                       ? `radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.55), transparent 42%), linear-gradient(${tokens.surface}, ${tokens.surface}), linear-gradient(135deg in oklch, rgb(120 160 255), rgb(255 140 190))`
                       : `radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.35), transparent 45%), ${tokens.surface}`,
@@ -1820,7 +1823,7 @@ function AdvancedTab({ s }: { s: Settings }) {
 
 /** Case- and accent-insensitive ("apparence" finds "Apparence", "meteo" finds "Météo"). */
 const APPEARANCE_DEFAULTS: Partial<Settings> = {
-  theme: "beige",
+  theme: DEFAULT_THEME,
   size: "medium",
   accent: "#0A84FF",
   glassFrostLevel: DEFAULT_FROST_LEVEL,
@@ -1957,7 +1960,8 @@ export function SettingsModal() {
     "--lb-amb-1": ambient[0] ?? "transparent",
     "--lb-amb-2": ambient[1] ?? ambient[0] ?? "transparent",
     "--lb-amb-3": ambient[2] ?? ambient[0] ?? "transparent",
-    "--set-accent": ambient[0] ?? "#60A5FA",
+    // Music colours first; the Halo themes' ring colour otherwise (index.css `--lb-set-accent`).
+    "--set-accent": ambient[0] ?? "var(--lb-set-accent, #60A5FA)",
     color: "var(--lb-text)",
     transition: "--lb-amb-1 900ms ease, --lb-amb-2 900ms ease, --lb-amb-3 900ms ease",
   } as CSSProperties;
