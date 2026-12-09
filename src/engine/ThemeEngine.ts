@@ -29,7 +29,50 @@ function matte(id: ThemeId, tile: string, light: boolean): ThemeTokens {
   };
 }
 
+/** The signature ring: cool cyan -> violet -> rose (dark), the same hues deepened for AA on the light pair. */
+const HALO_RING: [string, string, string] = ["oklch(80% 0.13 215)", "oklch(72% 0.17 288)", "oklch(80% 0.13 345)"];
+const HALO_RING_LIGHT: [string, string, string] = ["oklch(56% 0.14 225)", "oklch(50% 0.2 288)", "oklch(56% 0.19 350)"];
+
 export const THEMES: Record<ThemeId, ThemeTokens> = {
+  // Halo (default for new installs): deep graphite liquid glass, the shader's lens under a smoky graphite veil,
+  // with a soft luminous ring on what is focused or active. Ink holds AA (muted ~8:1, faint ~4.6:1 on graphite).
+  halo: {
+    id: "halo",
+    scheme: "dark",
+    surface: "rgba(18, 19, 24, 0.5)",
+    border: "1px solid rgb(255 255 255 / 0.13)",
+    card: "rgb(255 255 255 / 0.055)",
+    cardBorder: "rgb(255 255 255 / 0.09)",
+    cardHover: "rgb(255 255 255 / 0.1)",
+    text: "#F4F5F8",
+    muted: "rgba(228, 231, 240, 0.74)",
+    faint: "rgba(228, 231, 240, 0.5)",
+    track: "rgb(255 255 255 / 0.14)",
+    backdrop: "none",
+    menu: "linear-gradient(180deg in oklch, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0) 40%), rgba(21, 22, 28, 0.9)",
+    shadow: "0 12px 40px rgb(0 0 0 / 0.38), inset 0 1px 0 rgb(255 255 255 / 0.14)",
+    usesGlassShader: true,
+    halo: HALO_RING,
+  },
+  // Halo Light: pearl surface with graphite ink, the ring in deeper hues so it reads on white.
+  "halo-light": {
+    id: "halo-light",
+    scheme: "light",
+    surface: "oklch(97.6% 0.005 275 / 0.94)",
+    border: "1px solid rgb(20 24 40 / 0.08)",
+    card: "oklch(93.6% 0.007 275 / 0.9)",
+    cardBorder: "transparent",
+    cardHover: "oklch(90.2% 0.009 275 / 0.95)",
+    text: "#12141A",
+    muted: "rgb(46 50 64 / 0.78)",
+    faint: "rgb(46 50 64 / 0.56)",
+    track: "rgb(20 24 40 / 0.09)",
+    backdrop: "blur(20px) saturate(160%)",
+    menu: "oklch(98.6% 0.004 275 / 0.97)",
+    shadow: "0 10px 30px rgb(20 24 40 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.9)",
+    usesGlassShader: false,
+    halo: HALO_RING_LIGHT,
+  },
   // iOS Liquid Glass (default): the shader refracts the live desktop through a curved, clear lens.
   "liquid-glass": {
     id: "liquid-glass",
@@ -198,7 +241,7 @@ export function activeGlassStyle(s: { theme: ThemeId; glassFrostLevel?: number; 
 }
 
 export const THEME_ORDER: ThemeId[] = [
-  "liquid-glass", "matte-glass", "white", "beige",
+  "halo", "halo-light", "liquid-glass", "matte-glass", "white", "beige",
   "obsidian", "cobalt", "purple", "teal", "frost", "rose", "orange", "cerulean", "black", "transparent",
 ];
 
@@ -238,8 +281,17 @@ export function spanWidth(span: "1x1" | "2x1" | "3x1", size: SizeTokens): number
   return units * size.unit + (units - 1) * size.gap;
 }
 
+/** Mirrors the `theme` default in storage/settings.rs: a fresh install starts in Halo. */
+export const DEFAULT_THEME: ThemeId = "halo";
+
+/** The halo ring stops of `theme`: its own, or three derived from the accent so every theme gets a ring. */
+export function haloStops(theme: ThemeTokens, accent: string): [string, string, string] {
+  return theme.halo ?? [accent, `color-mix(in oklch, ${accent}, white 28%)`, `color-mix(in oklch, ${accent}, #bf5af2 40%)`];
+}
+
 export function applyTheme(themeId: ThemeId, sizeId: SizePreset, accent: string): void {
   const theme = THEMES[themeId] ?? THEMES["liquid-glass"];
+  const [halo1, halo2, halo3] = haloStops(theme, accent);
   const size = SIZES[sizeId] ?? SIZES.medium;
   const root = document.documentElement;
   const vars: Record<string, string> = {
@@ -258,6 +310,9 @@ export function applyTheme(themeId: ThemeId, sizeId: SizePreset, accent: string)
     // « Contour » off: the theme shadow without its inset lips (those read as lines).
     "--lb-shadow-drop": theme.shadow.split(/,(?![^(]*\))/).filter((p) => !p.includes("inset")).join(",") || "none",
     "--lb-accent": accent,
+    "--lb-halo-1": halo1,
+    "--lb-halo-2": halo2,
+    "--lb-halo-3": halo3,
     "--lb-height": `${size.height}px`,
     "--lb-padding": `${size.padding}px`,
     "--lb-padding-x": `${size.padX}px`,
@@ -314,6 +369,8 @@ interface GlassOptics {
 const OPTICS: Partial<Record<ThemeId, GlassOptics>> = {
   "liquid-glass": { tintRgb: [16 / 255, 18 / 255, 24 / 255], frost: [0, 1], rim: 1, refraction: 1, vibrancy: 1.38 },
   "matte-glass": { tintRgb: [14 / 255, 15 / 255, 20 / 255], frost: [0.45, 1], rim: 0.55, refraction: 0.6, vibrancy: 1.12 },
+  // Graphite: a smokier veil than the clear glass, never fully clear, a softened rim and lens.
+  halo: { tintRgb: [15 / 255, 16 / 255, 21 / 255], frost: [0.4, 1], rim: 0.78, refraction: 0.85, vibrancy: 1.22 },
 };
 
 /** Mirrors `DEFAULT_FROST_LEVEL` in storage/settings.rs: clear enough for the desktop to read through. */

@@ -295,7 +295,7 @@ impl Default for WorldClock {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            theme: "beige".into(), // the Halo icon colour; a new install starts in Halo, not the WinGlass glass
+            theme: "halo".into(), // the signature graphite glass (DEFAULT_THEME in ThemeEngine.ts); existing installs keep theirs
             size: "medium".into(),
             position: "bottom".into(),
             monitor: None,
@@ -464,7 +464,7 @@ impl Settings {
 
     /// The liquid-glass backdrop is captured only while the bar itself is drawn: Mode Clear removes it.
     pub fn uses_glass_capture(&self) -> bool {
-        matches!(self.theme.as_str(), "liquid-glass" | "matte-glass") && !self.clear_mode
+        matches!(self.theme.as_str(), "halo" | "liquid-glass" | "matte-glass") && !self.clear_mode
     }
 
     /// The dock's band comes off the work area: « Réserver l'espace » with a dock that stays on screen.
@@ -541,10 +541,13 @@ mod tests {
     }
 
     #[test]
-    fn first_launch_is_french_halo_beige_with_hidden_taskbar() {
+    fn first_launch_is_french_halo_glass_with_hidden_taskbar() {
         let s = Settings::default();
         assert_eq!(s.language, "fr");
-        assert_eq!(s.theme, "beige");
+        assert_eq!(s.theme, "halo");
+        assert!(s.uses_glass_capture(), "the Halo graphite glass refracts the live desktop");
+        // An existing install keeps the theme it picked.
+        assert_eq!(Settings::parse(r#"{"schema":8,"theme":"beige"}"#).0.theme, "beige");
         assert!(s.win_key_menu);
         assert!(Settings::parse(r#"{"theme":"black"}"#).0.win_key_menu, "a WinGlass settings file without the key gets it on");
         assert_eq!(s.glass_frost_level, DEFAULT_FROST_LEVEL);
