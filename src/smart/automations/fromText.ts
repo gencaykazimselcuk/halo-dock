@@ -9,8 +9,10 @@ import type { ThemeId } from "../../types/halo";
 export const TRIGGER_KINDS = ["app", "time", "calendar", "battery", "network", "idle", "fullscreen", "mic"] as const satisfies readonly Trigger["kind"][];
 export const ACTION_KINDS = ["dnd", "theme", "volume", "mute", "launch", "openUrl", "toast", "assistant", "ecoMode"] as const satisfies readonly Action["kind"][];
 export const THEME_IDS = [
-  "liquid-glass", "matte-glass", "white", "beige", "black", "obsidian", "cobalt", "purple", "teal", "frost", "rose", "orange", "cerulean", "transparent",
+  "halo", "halo-light", "liquid-glass", "matte-glass", "white", "beige", "black", "obsidian", "cobalt", "purple", "teal", "frost", "rose", "orange", "cerulean", "transparent",
 ] as const satisfies readonly ThemeId[];
+/** Compile-time guard: a theme added to ThemeId without being listed above fails `tsc`. */
+export const THEME_IDS_COMPLETE: [Exclude<ThemeId, (typeof THEME_IDS)[number]>] extends [never] ? true : false = true;
 
 export const LIMITS = {
   name: 80,
