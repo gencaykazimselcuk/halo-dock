@@ -262,7 +262,7 @@ fn sync_extra_docks(app: &AppHandle, settings: &crate::storage::settings::Settin
         let app = app.clone();
         std::thread::spawn(move || {
             let mut builder = WebviewWindowBuilder::new(&app, &label, WebviewUrl::App("index.html?window=dock&extra=1".into()))
-                .title("Lucent")
+                .title("Halo")
                 .decorations(false)
                 .transparent(true)
                 .always_on_top(true)
@@ -359,9 +359,9 @@ pub fn modal_spec(label: &str, lang: Lang) -> Option<(f64, f64, &'static str)> {
         "picker" => Some((920.0, 640.0, tr(lang, Text::PickerTitle))),
         "settings" => Some((1000.0, 680.0, tr(lang, Text::SettingsTitle))),
         // The Setup Wizard's copy is English by design (it previews the language picked on slide 1).
-        "setup" => Some((760.0, 640.0, "Lucent Setup")),
+        "setup" => Some((760.0, 640.0, "Halo Setup")),
         // Music tile detached from the dock (« Détacher »): dragged anywhere, position kept by the page.
-        "mini-player" => Some((330.0, 60.0, "Lucent Music")),
+        "mini-player" => Some((330.0, 60.0, "Halo Music")),
         _ => None,
     }
 }
@@ -416,7 +416,7 @@ fn show_player(window: &WebviewWindow) {
         let _ = SetWindowPos(hwnd, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     }
     if dragging {
-        let _ = std::thread::Builder::new().name("lucent-player-drag".into()).spawn(move || {
+        let _ = std::thread::Builder::new().name("halo-player-drag".into()).spawn(move || {
             while primary_button_down() && under_cursor() {
                 std::thread::sleep(Duration::from_millis(8));
             }
@@ -544,7 +544,7 @@ pub fn overlays_hidden() -> bool {
     OVERLAYS_HIDDEN.load(Ordering::SeqCst)
 }
 
-/// The pointer is on a Lucent window's interactive area, or one holds a flyout / menu / text field open.
+/// The pointer is on a Halo window's interactive area, or one holds a flyout / menu / text field open.
 pub fn dock_in_use() -> bool {
     HIT_REGIONS.lock().values().any(|e| e.hold || e.interactive == Some(true))
 }
@@ -569,7 +569,7 @@ fn build_toast_window(app: &AppHandle) {
         return;
     }
     let mut builder = WebviewWindowBuilder::new(app, "toast", WebviewUrl::App("index.html?window=toast".into()))
-        .title("Lucent notifications")
+        .title("Halo notifications")
         .inner_size(440.0, 380.0)
         .decorations(false)
         .transparent(true)
@@ -589,7 +589,7 @@ fn build_toast_window(app: &AppHandle) {
             layout_windows(app);
             prepare_overlay(&window);
         }
-        Err(err) => eprintln!("[lucent] could not create the toast window: {err}"),
+        Err(err) => eprintln!("[halo] could not create the toast window: {err}"),
     }
 }
 
@@ -947,7 +947,7 @@ pub fn start_hit_testing() {
         return;
     }
     std::thread::Builder::new()
-        .name("lucent-hittest".into())
+        .name("halo-hittest".into())
         .spawn(|| loop {
             let near = hit_test_tick();
             std::thread::sleep(if near { HIT_TEST_EVERY } else { HIT_TEST_IDLE_EVERY });
@@ -987,7 +987,7 @@ fn set_click_through(hwnd: HWND, click_through: bool) {
 
 /// Style for an overlay window: a bare popup. tao keeps WS_CAPTION | WS_SYSMENU (extra docks also
 /// WS_MINIMIZEBOX) on a frameless window and only hides the frame through WM_NCCALCSIZE; a shaped dock then
-/// drew a « Lucent × » caption once activated (see `overlay_proc`).
+/// drew a « Halo × » caption once activated (see `overlay_proc`).
 fn overlay_style(current: u32) -> u32 {
     let frame = WS_CAPTION.0 | WS_SYSMENU.0 | WS_THICKFRAME.0 | WS_MINIMIZEBOX.0 | WS_MAXIMIZEBOX.0;
     (current & !frame) | WS_POPUP.0
@@ -1010,7 +1010,7 @@ fn set_overlay_style(hwnd: HWND) {
 static OVERLAY_PROCS: Lazy<Mutex<Vec<(isize, isize)>>> = Lazy::new(|| Mutex::new(Vec::new()));
 
 /// Activating a shaped overlay (a click on Start, its search field) made DefWindowProc paint a classic title bar
-/// across the top of the window, even with no WS_CAPTION: the white / translucent band of #36 and #23. Reproduced
+/// across the top of the window, even with no WS_CAPTION: the white / transhalo band of #36 and #23. Reproduced
 /// live: WM_NCACTIVATE with lParam 0 draws it, with lParam -1 (« do not repaint the non-client area ») it does not.
 /// tao still gets the message for its focus state.
 unsafe extern "system" fn overlay_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
@@ -1183,7 +1183,7 @@ pub fn should_hide_for(fg: Option<&ForegroundInfo>, dock_monitor: RECT, d3d_full
     !fg.has_caption || d3d_fullscreen
 }
 
-/// « Seulement sur le bureau »: the desktop, a shell surface (Start, Alt+Tab, the tray) or Lucent is in front.
+/// « Seulement sur le bureau »: the desktop, a shell surface (Start, Alt+Tab, the tray) or Halo is in front.
 pub fn desktop_in_front(fg: Option<&ForegroundInfo>) -> bool {
     fg.is_none_or(|fg| fg.own_process || SHELL_CLASSES.contains(&fg.class.as_str()))
 }
@@ -1642,7 +1642,7 @@ fn show_overlays(dock: &WebviewWindow, toast: Option<&WebviewWindow>) {
 /// enforcement and display-change relayout.
 pub fn start_fullscreen_watch(app: AppHandle) {
     std::thread::Builder::new()
-        .name("lucent-fullscreen".into())
+        .name("halo-fullscreen".into())
         .spawn(move || {
             let mut hidden = false;
             let mut last_monitor: Option<(i32, i32, u32, u32, u64)> = None;
@@ -1847,7 +1847,7 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                         for (label, hwnd) in docks {
                             let idle = hold_is_idle(&label, hwnd);
                             if stale.entry(label.clone()).or_default().step(idle, now) {
-                                eprintln!("[lucent] released a stale hold in {label}");
+                                eprintln!("[halo] released a stale hold in {label}");
                                 let _ = app.emit("dock:release-holds", label);
                             }
                         }
@@ -1903,7 +1903,7 @@ pub fn start_fullscreen_watch(app: AppHandle) {
 /// The main dock is slid away by auto-hide (mirrors the last `emit_hidden`), for the bug report.
 static MAIN_AUTO_HIDDEN: AtomicBool = AtomicBool::new(false);
 
-/// Bug report (`diagnostics.rs`): every Lucent window as Windows sees it (rect, visibility, cloak, styles, region),
+/// Bug report (`diagnostics.rs`): every Halo window as Windows sees it (rect, visibility, cloak, styles, region),
 /// the hit-test state the dock reported, the fullscreen / auto-hide state and the foreground window (class and rect,
 /// never its title).
 pub fn diagnostics(app: &AppHandle) -> serde_json::Value {
@@ -1943,7 +1943,7 @@ pub fn diagnostics(app: &AppHandle) -> serde_json::Value {
     }
     drop(hits);
     let foreground = foreground_info(unsafe { GetForegroundWindow() }).map(|f| {
-        json!({ "class": f.class, "rect": rect_json(f.rect), "monitor": rect_json(f.monitor), "lucent": f.own_process, "zoomed": f.zoomed, "caption": f.has_caption, "thickFrame": f.has_thick_frame })
+        json!({ "class": f.class, "rect": rect_json(f.rect), "monitor": rect_json(f.monitor), "halo": f.own_process, "zoomed": f.zoomed, "caption": f.has_caption, "thickFrame": f.has_thick_frame })
     });
     json!({
         "windows": windows,
@@ -2245,7 +2245,7 @@ mod tests {
         let discord = fg("Chrome_WidgetWin_1", RECT { left: 0, top: 0, right: 1200, bottom: 800 });
         assert!(!should_hide_for(Some(&discord), MON, true));
         assert!(!should_hide_for(None, MON, true));
-        // Desktop-only mode: the wallpaper, shell surfaces and Lucent keep the dock; any app window hides it.
+        // Desktop-only mode: the wallpaper, shell surfaces and Halo keep the dock; any app window hides it.
         assert!(desktop_in_front(None));
         assert!(desktop_in_front(Some(&fg("Progman", MON))));
         assert!(desktop_in_front(Some(&fg("WorkerW", MON))));
@@ -2254,7 +2254,7 @@ mod tests {
     }
 
     #[test]
-    fn maximized_windows_lucent_and_other_monitors_never_hide_the_dock() {
+    fn maximized_windows_halo_and_other_monitors_never_hide_the_dock() {
         let maximized = ForegroundInfo { zoomed: true, has_caption: true, has_thick_frame: true, ..fg("ConsoleWindowClass", MON) };
         assert!(!should_hide_for(Some(&maximized), MON, false));
         // Regression: a game left running keeps QUNS at D3D-fullscreen; a maximized window in
@@ -2293,7 +2293,7 @@ mod tests {
         unsafe {
             let (w_, h_) = (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN));
             let make = |style| {
-                CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("lucent-test"), style, 0, 0, w_, h_, None, None, None, None)
+                CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("halo-test"), style, 0, 0, w_, h_, None, None, None, None)
                     .expect("create test window")
             };
             let popup = make(WS_POPUP);

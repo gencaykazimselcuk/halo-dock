@@ -28,16 +28,19 @@ import {
   RefreshCw,
   Search,
   Settings2,
+  Sparkles,
   SlidersHorizontal,
   Download,
   Upload,
   X,
+  Wand2,
+  Workflow,
   Zap,
   type LucideIcon,
 } from "lucide-react";
 import { getVersion } from "@tauri-apps/api/app";
 import { availableMonitors, primaryMonitor } from "@tauri-apps/api/window";
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { BrandGlyph } from "./ui";
 import { AppIcon } from "./AppIcon";
 import { LiquidGlassToggle } from "./LiquidGlassToggle";
@@ -57,11 +60,39 @@ import { useAmbientColors } from "../lib/useAmbient";
 import { APP_VOLUME_STEPS, moveId, orderApps } from "../lib/dockApps";
 import { CitySearch } from "../widgets/WeatherWidget";
 import { PRAYER_METHODS, PrayerAlertControls, PrayerPlacePicker } from "../widgets/PrayerTimesWidget";
-import type { AccountStatus, AppEntry, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/lucent";
+import type { AccountStatus, AppEntry, AutomationSettings, Capability, Language, ProviderId, Settings, TaskbarMode } from "../types/halo";
 
-type Tab = "general" | "appearance" | "widgets" | "modules" | "calendar" | "accounts" | "integrations" | "automations" | "advanced" | "report";
+type Tab =
+  | "ai"
+  | "haloAutomations"
+  | "predict"
+  | "haloSearch"
+  | "general"
+  | "appearance"
+  | "widgets"
+  | "modules"
+  | "calendar"
+  | "accounts"
+  | "integrations"
+  | "automations"
+  | "advanced"
+  | "report";
+
+const AiPanel = lazy(() => import("./smart/settings/AiPanel"));
+const HaloAutomationsPanel = lazy(() => import("./smart/settings/AutomationsPanel"));
+const PredictPanel = lazy(() => import("./smart/settings/PredictPanel"));
+const HaloSearchPanel = lazy(() => import("./smart/settings/SearchPanel"));
 
 const NAV: Array<{ group: TranslationKey; items: Array<{ id: Tab; label: TranslationKey; icon: LucideIcon }> }> = [
+  {
+    group: "settings.group.halo",
+    items: [
+      { id: "ai", label: "settings.tab.ai", icon: Sparkles },
+      { id: "haloAutomations", label: "settings.tab.haloAutomations", icon: Workflow },
+      { id: "predict", label: "settings.tab.predict", icon: Wand2 },
+      { id: "haloSearch", label: "settings.tab.haloSearch", icon: Search },
+    ],
+  },
   { group: "settings.group.general", items: [{ id: "general", label: "settings.tab.general", icon: Settings2 }] },
   { group: "settings.group.appearance", items: [{ id: "appearance", label: "settings.tab.appearance", icon: Palette }] },
   {
@@ -92,6 +123,10 @@ const TABS = NAV.flatMap((g) => g.items);
 
 /** Every setting the sidebar search can jump to (its row is found by its label, `data-setting`). */
 const SETTING_INDEX: Array<{ tab: Tab; label: TranslationKey; hint?: TranslationKey }> = [
+  { tab: "ai", label: "ai.title", hint: "ai.desc" },
+  { tab: "haloAutomations", label: "automations.title" },
+  { tab: "predict", label: "predict.title" },
+  { tab: "haloSearch", label: "search.title" },
   { tab: "general", label: "settings.position" },
   { tab: "general", label: "settings.visibility", hint: "settings.autoHideDockHint" },
   { tab: "general", label: "settings.windowOverlap", hint: "settings.windowOverlapHint" },
@@ -193,7 +228,7 @@ function Bento({ children }: { children: ReactNode }) {
   return <div className="grid grid-cols-2 gap-3">{children}</div>;
 }
 
-const SUPPORT_URL = "https://ko-fi.com/ayoubyone";
+const SUPPORT_URL = "https://github.com/gencaykazimselcuk/halo-dock";
 
 function Row(props: { label: string; hint?: string; children: ReactNode }) {
   return (
@@ -997,7 +1032,7 @@ function RecipeStrip({ layout }: { layout: Recipe["layout"] }) {
   );
 }
 
-/** Settings › Modules: recipes (starter presets, import / export `.lucent-recipe.json`) and the module list
+/** Settings › Modules: recipes (starter presets, import / export `.halo-recipe.json`) and the module list
  *  (switch a widget module off: it leaves the dock and the picker, its place in the layout is kept). */
 function ModulesTab({ s }: { s: Settings }) {
   const i18n = useI18n();
@@ -1595,7 +1630,7 @@ function CustomCss({ value }: { value: string }) {
   );
 }
 
-const ISSUES_URL = "https://github.com/Ayoub-Yone/Lucent/issues/new";
+const ISSUES_URL = "https://github.com/gencaykazimselcuk/halo-dock/issues/new";
 /** GitHub refuses an issue body over 65 536 characters. */
 const ISSUE_BODY_MAX = 60_000;
 
@@ -1603,7 +1638,7 @@ const ISSUE_BODY_MAX = 60_000;
 function reportMarkdown(what: string, steps: string, snapshot: Record<string, unknown>): string {
   const pretty = JSON.stringify(snapshot, null, 2);
   const head = ["### What happened", what.trim() || "_(not filled in)_", "", "### Steps to reproduce", steps.trim() || "_(not filled in)_", ""];
-  const tail = (json: string) => ["<details><summary>System & Lucent State Snapshot</summary>", "", "```json", json, "```", "", "</details>"];
+  const tail = (json: string) => ["<details><summary>System & Halo State Snapshot</summary>", "", "```json", json, "```", "", "</details>"];
   const full = [...head, ...tail(pretty)].join("\n");
   return full.length <= ISSUE_BODY_MAX ? full : [...head, ...tail(JSON.stringify(snapshot))].join("\n");
 }
@@ -1760,7 +1795,7 @@ function AdvancedTab({ s }: { s: Settings }) {
           <CommitInput type="number" width={70} value={s.providers.pollMinutes} onCommit={(v) => update((x) => ({ ...x, providers: { ...x.providers, pollMinutes: Math.max(1, Math.min(120, Math.round(Number(v) || 5))) } }))} />
         </Row>
         <Row label={t("settings.storage")} hint={t("settings.storageHint")}>
-          <span className="text-[11.5px] lb-muted">%APPDATA%\lucent\lucent.db</span>
+          <span className="text-[11.5px] lb-muted">%APPDATA%\halo\halo.db</span>
         </Row>
         <Row label={t("settings.glassCapture")} hint={t("settings.glassCaptureHint")}>
           <span className="max-w-[260px] truncate text-[11.5px] lb-muted" title={glass}>{glass || "–"}</span>
@@ -1881,7 +1916,7 @@ export function SettingsModal() {
     return () => window.clearTimeout(timer);
   }, [settings]);
 
-  // An answer stays a few seconds; « Installing… » stays until the installer closes Lucent.
+  // An answer stays a few seconds; « Installing… » stays until the installer closes Halo.
   useEffect(() => {
     if (!updateCheck || updateCheck.checking || updateCheck.installing) return;
     const timer = window.setTimeout(() => setUpdateCheck(null), 5000);
@@ -1948,7 +1983,7 @@ export function SettingsModal() {
         >
           <div data-tauri-drag-region className="flex items-center gap-2 px-1 pt-0.5">
             <img src={appIconUrl(settings?.theme)} alt="" width={26} height={26} className="rounded-[7px]" draggable={false} />
-            <span data-tauri-drag-region className="text-[15px] font-bold tracking-tight">Lucent</span>
+            <span data-tauri-drag-region className="text-[15px] font-bold tracking-tight">Halo</span>
             <button
               type="button"
               onClick={checkUpdate}
@@ -2073,6 +2108,8 @@ export function SettingsModal() {
           <div className="lb-thin-scroll flex-1 overflow-y-auto pb-20 ps-2 pe-4">
             {!settings ? (
               <div className="py-10 text-center lb-muted">{t("common.loading")}</div>
+            ) : tab === "ai" || tab === "haloAutomations" || tab === "predict" || tab === "haloSearch" ? (
+              <Suspense fallback={null}>{tab === "ai" ? <AiPanel /> : tab === "haloAutomations" ? <HaloAutomationsPanel /> : tab === "predict" ? <PredictPanel /> : <HaloSearchPanel />}</Suspense>
             ) : tab === "general" ? (
               <GeneralTab s={settings} />
             ) : tab === "appearance" ? (

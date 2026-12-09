@@ -1,4 +1,4 @@
-// Shared TypeScript contracts between the Rust backend and every lucent window.
+// Shared TypeScript contracts between the Rust backend and every halo window.
 
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
@@ -147,11 +147,11 @@ export interface Settings {
   appsMax: number;
   /** Percent per wheel notch over a dock app icon: 1, 2 or 5. */
   appVolumeStep: number;
-  /** A lone Windows key press opens Lucent search instead of Start. */
+  /** A lone Windows key press opens Halo search instead of Start. */
   winKeySearch: boolean;
-  /** A lone Windows key press opens Lucent's Start menu instead of Windows' (wins over `winKeySearch`). */
+  /** A lone Windows key press opens Halo's Start menu instead of Windows' (wins over `winKeySearch`). */
   winKeyMenu: boolean;
-  /** Alt+Space opens Lucent search (off by default: Windows' window menu and PowerToys Run use it). */
+  /** Alt+Space opens Halo search (off by default: Windows' window menu and PowerToys Run use it). */
   searchHotkey: boolean;
   /** Tray icons kept on the dock next to the chevron: `exeKey` names ("unikeynt"). */
   trayPinned: string[];
@@ -513,7 +513,7 @@ export interface TrayIcon {
   /** PNG data URL. */
   iconPng: string | null;
   isHiddenOverflow: boolean;
-  /** lucent's own entry: the dock handles Open / Settings / Quit itself. */
+  /** halo's own entry: the dock handles Open / Settings / Quit itself. */
   isSelf: boolean;
   /** The app's own clicks and right-click menu are reachable. */
   hasMenu: boolean;

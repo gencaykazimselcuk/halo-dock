@@ -48,7 +48,7 @@ unsafe impl Send for SingleInstanceGuard {}
 unsafe impl Sync for SingleInstanceGuard {}
 
 /// Acquire `Global\WinGlassSingleInstanceMutex`. Returns `None` when another instance owns it.
-/// The name predates both renames and stays: an old WinGlass / WinGloss and Lucent must never run side by side.
+/// The name predates both renames and stays: an old WinGlass / WinGloss and Halo must never run side by side.
 pub fn acquire_single_instance() -> Option<SingleInstanceGuard> {
     unsafe {
         let handle = CreateMutexW(None, true, w!("Global\\WinGlassSingleInstanceMutex")).ok()?;
@@ -59,11 +59,11 @@ pub fn acquire_single_instance() -> Option<SingleInstanceGuard> {
     }
 }
 
-/// Why lucent is exiting, appended to `%APPDATA%\lucent\exit.log` (local only, capped at 64 KB):
+/// Why halo is exiting, appended to `%APPDATA%\halo\exit.log` (local only, capped at 64 KB):
 /// a dock that disappears can then be told apart from a crash, a quit command or a session end.
 pub fn exit_log(reason: &str) {
     use std::io::Write;
-    let Some(dir) = std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("lucent")) else { return };
+    let Some(dir) = std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("halo")) else { return };
     let path = dir.join("exit.log");
     if std::fs::metadata(&path).map(|m| m.len() > 64 * 1024).unwrap_or(false) {
         let _ = std::fs::remove_file(&path);
@@ -91,7 +91,7 @@ pub fn install_crash_guards() {
     }));
     unsafe {
         if let Err(err) = SetConsoleCtrlHandler(Some(console_ctrl_handler), true) {
-            eprintln!("[lucent] SetConsoleCtrlHandler failed: {err}");
+            eprintln!("[halo] SetConsoleCtrlHandler failed: {err}");
         }
     }
 }
@@ -100,14 +100,14 @@ static EXIT_WATCHDOG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicB
 const EXIT_GRACE: std::time::Duration = std::time::Duration::from_secs(3);
 
 /// Called once the taskbar has been restored for exit: if WebView2 / COM teardown stalls, end the
-/// process after `EXIT_GRACE` instead of lingering (a lingering lucent holds the single-instance
+/// process after `EXIT_GRACE` instead of lingering (a lingering halo holds the single-instance
 /// mutex and blocks the next launch). Safe because restoration already happened.
 pub fn arm_exit_watchdog() {
     use std::sync::atomic::Ordering;
     if EXIT_WATCHDOG.swap(true, Ordering::SeqCst) {
         return;
     }
-    let _ = std::thread::Builder::new().name("lucent-exit-watchdog".into()).spawn(|| {
+    let _ = std::thread::Builder::new().name("halo-exit-watchdog".into()).spawn(|| {
         std::thread::sleep(EXIT_GRACE);
         taskbar::restore();
         unsafe {
@@ -116,10 +116,10 @@ pub fn arm_exit_watchdog() {
     });
 }
 
-/// Add/remove lucent from `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+/// Add/remove halo from `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 pub fn set_launch_at_login(enabled: bool) -> Result<(), String> {
     let subkey = wide("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-    let value_name = wide("lucent");
+    let value_name = wide("halo");
     unsafe {
         if enabled {
             let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -145,8 +145,8 @@ pub fn set_launch_at_login(enabled: bool) -> Result<(), String> {
                 return Err(format!("RegDeleteKeyValueW failed: {err:?}"));
             }
         }
-        // Pre-rename builds registered as "wingloss" / "winglass": drop them so an old exe never starts at sign-in next to us.
-        for legacy in [w!("wingloss"), w!("winglass")] {
+        // Pre-rename builds registered as "wingloss" / "winglass" / "lucent": drop them so an old exe never starts at sign-in next to us.
+        for legacy in [w!("wingloss"), w!("winglass"), w!("lucent")] {
             let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, windows::core::PCWSTR(subkey.as_ptr()), legacy);
         }
     }
