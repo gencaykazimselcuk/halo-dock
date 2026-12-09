@@ -1,8 +1,8 @@
 // Shared visual primitives for widgets.
 
-import { Component, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { Component, useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { AlertTriangle, Settings2 } from "lucide-react";
+import { AlertTriangle, Settings2, type LucideIcon } from "lucide-react";
 import { useHitRegion } from "../lib/hitRegions";
 import { ipc } from "../lib/ipc";
 import { useI18n } from "../i18n";
@@ -113,7 +113,7 @@ export function ProgressBar(props: { value: number; color?: string; height?: num
     <div className={`w-full overflow-hidden rounded-full ${className}`} style={{ height, background: "var(--lb-track)" }}>
       <div
         className="h-full rounded-full"
-        style={{ width: `${clamp(value, 0, 100)}%`, background: color, transition: "width 600ms cubic-bezier(0.2, 0.8, 0.2, 1)" }}
+        style={{ width: `${clamp(value, 0, 100)}%`, background: color, transition: "width 600ms var(--lb-ease-out)" }}
       />
     </div>
   );
@@ -404,6 +404,99 @@ export function Popover(props: {
       )}
     </>,
     document.body,
+  );
+}
+
+// ---------------------------------------------------------------- shared presentational helpers (H-13)
+// Built on the design tokens in index.css (radius / type / motion / halo ring). Paint-only; every loop stops under
+// reduced motion, « Mode économie » and while the dock hides. See AGENTS.md › UI primitives.
+
+/** Lucide defaults for new components: one stroke weight, three sizes (sm 13 · md 15 · lg 18). */
+export const ICON = { sm: 13, md: 15, lg: 18, stroke: 2.1 } as const;
+
+export type BadgeTone = "neutral" | "halo" | "accent" | "success" | "warn" | "danger";
+
+/** Small pill label ("AI", "Local", "Beta", a count). `halo` = the signature ring tint. */
+export function HaloBadge(props: { children: ReactNode; tone?: BadgeTone; icon?: LucideIcon; title?: string; className?: string }) {
+  const { children, tone = "halo", icon: Icon, title, className = "" } = props;
+  return (
+    <span className={`lb-badge ${className}`} data-tone={tone === "neutral" ? undefined : tone} title={title}>
+      {Icon && <Icon size={10} strokeWidth={2.4} aria-hidden />}
+      {children}
+    </span>
+  );
+}
+
+/** Loading skeleton line. `lines` > 1 stacks them, the last one shorter. */
+export function Shimmer(props: { width?: number | string; height?: number; lines?: number; gap?: number; className?: string; style?: CSSProperties }) {
+  const { width = "100%", height = 10, lines = 1, gap = 6, className = "", style } = props;
+  if (lines <= 1) return <span aria-hidden className={`lb-shimmer ${className}`} style={{ width, height, ...style }} />;
+  return (
+    <span aria-hidden className={`flex flex-col ${className}`} style={{ gap, ...style }}>
+      {Array.from({ length: lines }, (_, i) => (
+        <span key={i} className="lb-shimmer" style={{ width: i === lines - 1 ? "62%" : width, height }} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Wraps its child in the halo ring (1.5 px conic gradient + soft glow). `active={false}` hides it without a re-layout;
+ * `animate` lets it drift slowly (avoid on the idle dock: each step re-presents the transparent window).
+ */
+export function GlowRing(props: {
+  children: ReactNode;
+  active?: boolean;
+  animate?: boolean;
+  radius?: number | string;
+  /** Ring width, px (default 1.5). */
+  width?: number;
+  /** Gap between the child and the ring, px (default 0). */
+  gap?: number;
+  /** Glow strength 0..1 (default 0.35); 0 = ring only. */
+  glow?: number;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const { children, active = true, animate = false, radius, width, gap, glow, className = "", style } = props;
+  const vars = {
+    "--lb-ring-radius": typeof radius === "number" ? `${radius}px` : radius,
+    "--lb-ring-width": width !== undefined ? `${width}px` : undefined,
+    "--lb-ring-gap": gap !== undefined ? `${gap}px` : undefined,
+    "--lb-ring-glow": glow !== undefined ? String(clamp(glow, 0, 1)) : undefined,
+  } as CSSProperties;
+  return (
+    <span className={`lb-glow-ring inline-flex ${className}`} data-ring={active ? undefined : "off"} data-animate={animate ? "" : undefined} style={{ ...vars, ...style }}>
+      {children}
+    </span>
+  );
+}
+
+/** Icon + title + hint + optional action, for empty lists and first-run panels. */
+export function EmptyState(props: { icon?: LucideIcon; title: ReactNode; hint?: ReactNode; action?: ReactNode; className?: string }) {
+  const { icon: Icon, title, hint, action, className = "" } = props;
+  return (
+    <div className={`lb-empty ${className}`} role="status">
+      {Icon && (
+        <span className="lb-empty-icon" aria-hidden>
+          <Icon size={ICON.lg} strokeWidth={ICON.stroke} />
+        </span>
+      )}
+      <p className="lb-empty-title">{title}</p>
+      {hint && <p className="lb-empty-hint">{hint}</p>}
+      {action && <div className="mt-1">{action}</div>}
+    </div>
+  );
+}
+
+/** Token-styled button: `secondary` (default), `primary` (accent; the luminous fill on the Halo themes), `ghost`, `danger`. */
+export function Button(props: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger"; size?: "sm" | "md"; icon?: LucideIcon }) {
+  const { variant = "secondary", size = "md", icon: Icon, className = "", children, type = "button", ...rest } = props;
+  return (
+    <button {...rest} type={type} data-variant={variant === "secondary" ? undefined : variant} data-size={size === "md" ? undefined : size} className={`lb-btn lb-focus ${className}`}>
+      {Icon && <Icon size={size === "sm" ? ICON.sm : ICON.md - 1} strokeWidth={2.3} aria-hidden />}
+      {children}
+    </button>
   );
 }
 
