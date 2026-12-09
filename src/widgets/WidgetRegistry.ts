@@ -90,6 +90,7 @@ import { DayTimelineWidget, SunWidget } from "./DayWidgets";
 import { MediaFrameWidget } from "./MediaFrameWidget";
 import { UsbEjectWidget } from "./UsbEjectWidget";
 import { DesktopsWidget, ShelfWidget } from "./WorkspaceWidgets";
+import { BriefingWidget } from "./BriefingWidget";
 
 const S1: Span[] = ["1x1"];
 const S12: Span[] = ["1x1", "2x1"];
@@ -127,6 +128,7 @@ const CAPABILITIES: Record<string, Capability[]> = {
   folders: ["fs:read"],
   desktops: ["system:windows"],
   shelf: ["fs:read", "fs:appdata"],
+  briefing: ["network:fetch", "fs:appdata"],
 };
 
 const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
@@ -193,6 +195,7 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "stopwatch", name: "Stopwatch", description: "Start, pause and reset", category: "Utilities", sizes: S12, defaultSize: "1x1", icon: Watch, keywords: ["timer", "lap"], component: StopwatchWidget },
   { id: "desktops", name: "Virtual Desktops", description: "Task View desktops: click a dot to switch, wheel to move, add one", category: "System", sizes: S123, defaultSize: "2x1", icon: Layers, keywords: ["bureaux virtuels", "task view", "workspaces", "espaces", "desktop"], component: DesktopsWidget },
   { id: "shelf", name: "File Shelf", description: "Drop files on it to keep them at hand, copy them out to paste anywhere", category: "Productivity", sizes: S12, defaultSize: "1x1", icon: Inbox, keywords: ["étagère", "drop", "glisser", "files", "fichiers", "yoink", "dropover"], component: ShelfWidget },
+  { id: "briefing", name: "Daily Briefing", description: "Greeting, next event, weather, todos, screen time and an AI-written brief", category: "Productivity", sizes: S123, defaultSize: "2x1", icon: Sunrise, keywords: ["briefing", "brief", "summary", "today", "morning", "recap", "résumé", "journée", "bilan"], component: BriefingWidget },
 ];
 
 export const WIDGETS: WidgetDefinition[] = BASE_WIDGETS.map((w) => ({ ...w, capabilities: CAPABILITIES[w.id] ?? [] }));
