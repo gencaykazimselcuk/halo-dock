@@ -2,8 +2,10 @@
 // feature adds its own one-line start call here.
 
 import { registerBuiltinTools } from "./tools/index";
+import { startRuleEngine } from "./automations/engine";
 
 export function startSmart(): () => void {
   registerBuiltinTools();
+  startRuleEngine(); // H-08 context automations (idempotent; lives as long as the dock window)
   return () => {};
 }
