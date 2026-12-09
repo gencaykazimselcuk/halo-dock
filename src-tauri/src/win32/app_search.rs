@@ -833,7 +833,9 @@ mod control_panel_probe {
     use super::*;
 
     /// Shell items with no `.lnk` (Control Panel) are indexed and found by their localized name.
+    /// Live probe of the real AppsFolder: dev boxes list Control Panel, the CI runner image does not.
     #[test]
+    #[ignore]
     fn control_panel_is_in_the_index() {
         let entries = build_index();
         let cp = entries.iter().find(|e| e.hit.path.eq_ignore_ascii_case(&format!("{APPS_FOLDER_PREFIX}Microsoft.Windows.ControlPanel")));
