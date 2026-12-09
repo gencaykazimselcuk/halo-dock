@@ -1,0 +1,26 @@
+// Mock of `@tauri-apps/api/path` (Windows-looking paths).
+const HOME = "C:\\Users\\Alex";
+const p = (s: string) => async (): Promise<string> => s;
+export const sep = () => "\\";
+export const delimiter = () => ";";
+export const homeDir = p(HOME);
+export const appDataDir = p(`${HOME}\\AppData\\Roaming\\halo`);
+export const appConfigDir = appDataDir;
+export const appLocalDataDir = p(`${HOME}\\AppData\\Local\\halo`);
+export const appCacheDir = p(`${HOME}\\AppData\\Local\\halo\\cache`);
+export const appLogDir = p(`${HOME}\\AppData\\Local\\halo\\logs`);
+export const dataDir = p(`${HOME}\\AppData\\Roaming`);
+export const localDataDir = p(`${HOME}\\AppData\\Local`);
+export const desktopDir = p(`${HOME}\\Desktop`);
+export const documentDir = p(`${HOME}\\Documents`);
+export const downloadDir = p(`${HOME}\\Downloads`);
+export const pictureDir = p(`${HOME}\\Pictures`);
+export const tempDir = p(`${HOME}\\AppData\\Local\\Temp`);
+export const resourceDir = p("C:\\Program Files\\Halo");
+export const join = async (...parts: string[]): Promise<string> => parts.join("\\").replace(/\\+/g, "\\");
+export const basename = async (path: string): Promise<string> => path.split(/[\\/]/).pop() ?? "";
+export const dirname = async (path: string): Promise<string> => path.split(/[\\/]/).slice(0, -1).join("\\");
+export const extname = async (path: string): Promise<string> => path.split(".").pop() ?? "";
+export const normalize = async (path: string): Promise<string> => path;
+export const resolve = join;
+export const isAbsolute = async (path: string): Promise<boolean> => /^[a-z]:\\/i.test(path);
