@@ -1,6 +1,13 @@
 # Credits
 
 Halo is based on [Lucent](https://github.com/Ayoub-Yone/Lucent) by Ayoub-Yone, MIT License.
+Halo builds on Lucent by Ayoub-Yone (MIT); the Lucent copyright notice is kept in [LICENSE](LICENSE).
+
+## Halo brand
+
+The Halo logo (`design/logo/halo-icon.svg`, `halo-mark.svg`, `halo-wordmark.svg`) and the app icons generated from
+it are original work by Gencay Kazim Selcuk for Halo. The per-theme app icons in `src-tauri/icons/themes` and
+`public/app-icons` other than the default (`beige`) are still Lucent's capsule renders.
 
 
 ## Orchard Core (concepts only)
