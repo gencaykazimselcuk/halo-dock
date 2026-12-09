@@ -1,6 +1,6 @@
 // Self-check for the Ask Halo markdown subset (Node >= 22.18 strips the TypeScript types): node scripts/check-assistant-md.mjs
 import assert from "node:assert/strict";
-import { parseInline, parseMarkdown, safeHref } from "../src/components/smart/assistant/markdown.ts";
+import { parseInline, parseMarkdown, safeHref } from "../src/components/smart/assistant/mdParse.ts";
 
 // Paragraphs split on blank lines; single newlines stay inside the paragraph.
 assert.deepEqual(parseMarkdown("one\ntwo\n\nthree").map((b) => b.t), ["p", "p"]);
