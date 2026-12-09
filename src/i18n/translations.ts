@@ -13,7 +13,7 @@ import { ko } from "./locales/ko";
 import { zh } from "./locales/zh";
 import { nl } from "./locales/nl";
 import { fa } from "./locales/fa";
-import { SMART_EN, type SmartTranslationKey } from "./smart";
+import { SMART_EN, smartLocale, type SmartTranslationKey } from "./smart";
 
 // Placeholders use `{name}` and are filled by `translate()` in ./index.tsx.
 // Backend-side strings (tray menu, native toasts) live in src-tauri/src/i18n.rs.
@@ -2115,4 +2115,9 @@ export type LocaleDictionary = Dictionary & Partial<Record<SmartTranslationKey, 
 
 const enFull: Record<TranslationKey, string> = { ...en, ...SMART_EN };
 
-export const TRANSLATIONS: Record<Lang, LocaleDictionary> & { en: typeof enFull } = { en: enFull, fr, es, de, tr, ar, ja, pt, it, ru, ko, zh, nl, fa };
+export const TRANSLATIONS: Record<Lang, LocaleDictionary> & { en: typeof enFull } = {
+  en: enFull,
+  ...(Object.fromEntries(
+    (Object.entries({ fr, es, de, tr, ar, ja, pt, it, ru, ko, zh, nl, fa }) as Array<[Lang, Dictionary]>).map(([lang, base]) => [lang, { ...base, ...smartLocale(lang) }]),
+  ) as Record<Exclude<Lang, "en">, LocaleDictionary>),
+};

@@ -30,3 +30,14 @@ export const SMART_EN = {
 };
 
 export type SmartTranslationKey = keyof typeof SMART_EN;
+
+const ALL_SMART: Array<Record<string, Record<string, string> | undefined>> = [
+  aiStrings, assistantStrings, toolsStrings, clipboardStrings, contextStrings, predictStrings, automationsStrings, automationsEngineStrings, searchStrings, briefingStrings, designStrings, brandStrings,
+];
+
+/** Non-English smart strings per language, merged over the base locale dictionaries (missing keys fall back to English). */
+export function smartLocale(lang: string): Partial<Record<SmartTranslationKey, string>> {
+  const out: Record<string, string> = {};
+  for (const dict of ALL_SMART) Object.assign(out, dict[lang] ?? {});
+  return out as Partial<Record<SmartTranslationKey, string>>;
+}
