@@ -65,14 +65,17 @@ function Wizard({ s, onLanguage }: { s: Settings; onLanguage: (id: Language) => 
   }, []);
 
   // A Halo colour theme: the card is the theme tile with its ink. The glass themes keep the obsidian slab.
-  const matte = APP_ICON_THEMES.includes(s.theme);
+  // Halo Light is a solid surface too: its pearl card and graphite ink.
+  const matte = APP_ICON_THEMES.includes(s.theme) || s.theme === "halo-light";
+  const halo = s.theme === "halo" || s.theme === "halo-light";
   const cardStyle = (
     matte
       ? { color: "var(--lb-text)", background: "linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 24%), var(--lb-surface)" }
       : { "--lb-text": "#F3F4F6", "--lb-muted": "rgb(235 235 245 / 0.62)", color: "var(--lb-text)", background: "linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 24%), rgb(14 16 21 / 0.9)" }
   ) as CSSProperties;
   // Primary action in the theme ink on its tile (always readable); the glass themes keep the accent.
-  const primary: CSSProperties = matte ? { background: "var(--lb-text)", color: "var(--lb-surface)" } : { background: "var(--lb-accent)", color: "#fff" };
+  // The Halo themes: the luminous primary (index.css `.lgs-primary` under data-theme halo*).
+  const primary: CSSProperties | undefined = halo ? undefined : matte ? { background: "var(--lb-text)", color: "var(--lb-surface)" } : { background: "var(--lb-accent)", color: "#fff" };
 
   return (
     <div className="flex h-full w-full p-3">
@@ -108,7 +111,7 @@ function Wizard({ s, onLanguage }: { s: Settings; onLanguage: (id: Language) => 
           )}
           <span className="flex-1" />
           <button
-            className="lb-focus rounded-full border-none px-5 py-2 text-[13px] font-semibold"
+            className={`${halo ? "lgs-primary " : ""}lb-focus rounded-full border-none px-5 py-2 text-[13px] font-semibold`}
             style={primary}
             onClick={() => (step < STEPS - 1 ? go(step + 1) : void finish())}
           >
@@ -165,13 +168,39 @@ export function TintDrop({ colors, size = 32 }: { colors: string[]; size?: numbe
 function StyleSlide({ s }: { s: Settings }) {
   const { t } = useI18n();
   return (
-    <div role="radiogroup" aria-label={t("setup.style.title")} className="grid grid-cols-3 gap-2.5">
+    <div role="radiogroup" aria-label={t("setup.style.title")} className="grid grid-cols-6 gap-2.5">
+      {/* The signature pair first, a half row each. */}
+      {(["halo", "halo-light"] as const).map((id) => {
+        const ring = THEMES[id].halo ?? ["#fff", "#fff", "#fff"];
+        return (
+          <button
+            key={id}
+            role="radio"
+            aria-checked={s.theme === id}
+            className="lgw-choice lb-focus col-span-3 flex min-w-0 items-center gap-3 rounded-[18px] p-2 pe-3 text-start"
+            onClick={() => save((x) => ({ ...x, theme: id }))}
+          >
+            <span
+              aria-hidden="true"
+              className="block h-10 w-10 shrink-0 rounded-[12px]"
+              style={{
+                background: `radial-gradient(circle at 32% 28%, rgb(255 255 255 / ${id === "halo" ? 0.28 : 0.7}), transparent 46%), radial-gradient(closest-side, ${id === "halo" ? "#17181E" : "#F4F5F8"} 70%, transparent 76%), conic-gradient(from 200deg in oklch, ${ring[0]}, ${ring[1]}, ${ring[2]}, ${ring[0]})`,
+                boxShadow: "inset 0 0 0 1px rgb(255 255 255 / 0.14)",
+              }}
+            />
+            <span className="min-w-0">
+              <span className="block truncate text-[13px] font-semibold">{t(`theme.${id}.name`)}</span>
+              <span className="block truncate text-[11px] lb-muted">{t(`theme.${id}.desc`)}</span>
+            </span>
+          </button>
+        );
+      })}
       {APP_ICON_THEMES.filter((id) => id !== "black").map((id) => (
         <button
           key={id}
           role="radio"
           aria-checked={s.theme === id}
-          className="lgw-choice lb-focus flex min-w-0 items-center gap-3 rounded-[18px] p-2 pe-3 text-start"
+          className="lgw-choice lb-focus col-span-2 flex min-w-0 items-center gap-3 rounded-[18px] p-2 pe-3 text-start"
           onClick={() => save((x) => ({ ...x, theme: id }))}
         >
           {/* The real app icon of that theme on its own tile colour. */}
