@@ -1,14 +1,14 @@
 // « Afficher les icônes cachées »: one rounded glass tile with a chevron (^ docked at the bottom, v at
 // the top), directly left of the clock tile. The chevron opens a dark frosted card floating 10px above it
-// with every notification-area app, lucent included, in a 5-column grid of crisp icons (name tooltip on
+// with every notification-area app, halo included, in a 5-column grid of crisp icons (name tooltip on
 // hover). Icons the user keeps on the bar (right click, `trayPinned`) sit next to the chevron instead, live:
 // UniKey's V / E, a mute state.
 //
 // Left click opens / restores the app; on the bar it is the icon's own click, as on the Windows taskbar.
-// Right click opens lucent's own glass menu (app icon + name, Ouvrir · Menu de l'application · Garder sur la
+// Right click opens halo's own glass menu (app icon + name, Ouvrir · Menu de l'application · Garder sur la
 // barre · Paramètres · Quitter). Everything acts on the application itself (win32/tray_icons.rs):
-// the Windows taskbar, its tray and its overflow flyout are never shown or clicked. lucent's own
-// entry opens lucent's Settings modal or runs the restore-taskbar-and-quit path.
+// the Windows taskbar, its tray and its overflow flyout are never shown or clicked. halo's own
+// entry opens halo's Settings modal or runs the restore-taskbar-and-quit path.
 
 import { AppWindow, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ExternalLink, Menu, Pin, PinOff, Power, Settings, type LucideIcon } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -21,10 +21,10 @@ import { useCapture } from "../lib/hitRegions";
 import { exeKey } from "../lib/dockApps";
 import { errorMessage, ipc, subscribe } from "../lib/ipc";
 import { patchSettings, usePreview, useSettings } from "../lib/hooks";
-import type { TrayAction, TrayIcon, WidgetProps } from "../types/lucent";
+import type { TrayAction, TrayIcon, WidgetProps } from "../types/halo";
 
 const SAMPLE: TrayIcon[] = [
-  { id: "s0", name: "Lucent", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: true, hasMenu: false },
+  { id: "s0", name: "Halo", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: true, hasMenu: false },
   { id: "s1", name: "Riot Client", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: false, hasMenu: false },
   { id: "s2", name: "Discord", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: false, hasMenu: false },
   { id: "s3", name: "AMD Software", exe: "", iconPng: null, isHiddenOverflow: true, isSelf: false, hasMenu: false },
@@ -228,7 +228,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
         iconsRef.current = lastIcons;
         setIcons(lastIcons);
       } else {
-        // Grouped: every app answers at once when Lucent starts. The delay also lets a quitting app end.
+        // Grouped: every app answers at once when Halo starts. The delay also lets a quitting app end.
         window.clearTimeout(timer);
         timer = window.setTimeout(() => void load(), 2500);
       }
@@ -284,7 +284,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
     })).catch((e) => setError(errorMessage(e)));
   };
   const openMenu = (e: ReactMouseEvent<HTMLButtonElement>, icon: TrayIcon) => {
-    // lucent's own menu for the app, never the Windows tray.
+    // halo's own menu for the app, never the Windows tray.
     e.preventDefault();
     e.stopPropagation();
     const rect = e.currentTarget.getBoundingClientRect();

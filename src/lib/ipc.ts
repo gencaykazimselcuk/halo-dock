@@ -42,7 +42,7 @@ import type {
   Desktops,
   HungApp,
   ShelfItem,
-} from "../types/lucent";
+} from "../types/halo";
 
 /** An extra dock on another screen (« Dock sur tous les écrans »): no live glass, no auto-hide, no genie targets. */
 export const isExtraDock = new URLSearchParams(window.location.search).has("extra");
@@ -79,7 +79,7 @@ export const ipc = {
 
   setGlassRect: (rect: HitRect) => invoke<void>("set_glass_rect", { rect }),
   overlayReady: () => invoke<void>("overlay_ready"),
-  /** Show a Lucent toast; the backend creates the toast window on demand. */
+  /** Show a Halo toast; the backend creates the toast window on demand. */
   pushToast: (spec: ToastSpec) => invoke<void>("push_toast", { spec }),
   toastTakePending: () => invoke<ToastSpec[]>("toast_take_pending"),
   toastIdle: () => invoke<void>("toast_idle"),
@@ -109,7 +109,7 @@ export const ipc = {
   setWinKeySearch: (enabled: boolean) => invoke<void>("set_win_key_search", { enabled }),
   /** The page handled lone Windows key press `press`: without it the backend gives the key back to Windows. */
   winKeyAck: (press: number) => invoke<void>("winkey_ack", { press }),
-  /** `null`: this is the latest version; else the version now downloading (it installs and relaunches Lucent). */
+  /** `null`: this is the latest version; else the version now downloading (it installs and relaunches Halo). */
   checkForUpdate: () => invoke<string | null>("check_for_update"),
   launchApp: (path: string) => invoke<void>("launch_app", { path }),
   /** « Nouvelle fenêtre »: starts the app again (a browser with its new-window switch), never focuses the open one. */
@@ -229,11 +229,11 @@ export const ipc = {
   shelfRemove: (path: string | null) => invoke<ShelfItem[]>("shelf_remove", { path }),
   shelfOpen: (path: string) => invoke<void>("shelf_open", { path }),
   shelfCopy: (path: string | null) => invoke<void>("shelf_copy", { path }),
-  /** Written to the recipes folder under %APPDATA%/lucent and shown in Explorer; returns the path. */
+  /** Written to the recipes folder under %APPDATA%/halo and shown in Explorer; returns the path. */
   exportRecipe: (name: string, recipe: object) => invoke<string>("export_recipe", { name, recipe }),
   /** Takes a diagnostic snapshot, then opens Settings on the bug report page. */
   openBugReport: () => invoke<void>("open_bug_report"),
-  /** Redacted system + Lucent state (the hotkey's snapshot when it is fresh). */
+  /** Redacted system + Halo state (the hotkey's snapshot when it is fresh). */
   bugReportSnapshot: () => invoke<Record<string, unknown>>("bug_report_snapshot"),
   /** Written to Downloads (redacted again) and shown in Explorer; returns the path. */
   saveBugReport: (report: string) => invoke<string>("save_bug_report", { report }),
@@ -269,7 +269,7 @@ export interface AppEvents {
   "apps:foreground": number;
   /** A volume arrived or was removed (USB widget re-lists). */
   "usb:changed": null;
-  /** The laptop panel's brightness changed outside Lucent (Fn keys, Windows' slider), in percent. */
+  /** The laptop panel's brightness changed outside Halo (Fn keys, Windows' slider), in percent. */
   "brightness:changed": number;
   /** The launcher index changed (app installed / removed); payload = app count. */
   "apps-index-updated": number;
@@ -290,7 +290,7 @@ export interface AppEvents {
   "miniplayer:place": null;
   /** An app changed its tray icon (UniKey's V / E) or took it away; `exe` = lower-case path. */
   "tray:icon": { exe: string; iconPng: string | null; gone: boolean };
-  /** A lone Windows key press (backend `win_key`): the Lucent menu (`winKeyMenu`) toggles, or the Search widget opens. */
+  /** A lone Windows key press (backend `win_key`): the Halo menu (`winKeyMenu`) toggles, or the Search widget opens. */
   "winkey:press": number;
   /** Alt+Space (`searchHotkey`): the dock with this label, on the cursor's screen, opens its search. */
   "search:summon": string;

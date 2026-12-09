@@ -5,6 +5,7 @@ mod graphics;
 mod i18n;
 mod lru;
 mod providers;
+mod smart;
 mod storage;
 mod updater;
 mod win32;
@@ -24,7 +25,7 @@ use win32::window_manager;
 pub use win32::guardian::GUARDIAN_FLAG;
 pub use win32::win_key::WINKEY_FLAG;
 
-const TRAY_ID: &str = "lucent-tray";
+const TRAY_ID: &str = "halo-tray";
 
 /// Entry point of the out-of-process taskbar guardian (see win32/guardian.rs).
 pub fn run_guardian(pid: u32) {
@@ -90,7 +91,7 @@ fn tray_menu(app: &AppHandle, lang: Lang) -> tauri::Result<Menu<tauri::Wry>> {
 
 fn build_tray(app: &AppHandle, lang: Lang) -> tauri::Result<()> {
     let menu = tray_menu(app, lang)?;
-    let mut builder = TrayIconBuilder::with_id(TRAY_ID).tooltip("Lucent").menu(&menu);
+    let mut builder = TrayIconBuilder::with_id(TRAY_ID).tooltip("Halo").menu(&menu);
     if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }
@@ -99,7 +100,7 @@ fn build_tray(app: &AppHandle, lang: Lang) -> tauri::Result<()> {
             // Menu events arrive on the main thread, where creating a window is safe.
             label @ ("settings" | "picker") => {
                 if let Err(err) = window_manager::open_modal(app, label, None) {
-                    eprintln!("[lucent] {err}");
+                    eprintln!("[halo] {err}");
                 }
             }
             "restore" => emergency_restore(app),
@@ -117,7 +118,7 @@ pub fn refresh_tray_language(app: &AppHandle, language: &str) {
         Ok(menu) => {
             let _ = tray.set_menu(Some(menu));
         }
-        Err(err) => eprintln!("[lucent] could not rebuild the tray menu: {err}"),
+        Err(err) => eprintln!("[halo] could not rebuild the tray menu: {err}"),
     }
 }
 
@@ -140,32 +141,33 @@ pub fn run() {
     let Some(instance_guard) = win32::acquire_single_instance() else {
         return;
     };
-    // Before anything below opens %APPDATA%\lucent (taskbar state, db) or creates the WebView2 profile.
+    // Before anything below opens %APPDATA%\halo (taskbar state, db) or creates the WebView2 profile.
     storage::db::migrate_legacy_data();
 
     win32::install_crash_guards();
     taskbar::init();
     win32::guardian::spawn();
 
-    // lucent's async work is a handful of HTTPS polls and short blocking commands: two workers
+    // halo's async work is a handful of HTTPS polls and short blocking commands: two workers
     // are plenty, and far cheaper than Tokio's default of one thread (and stack) per logical core.
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .max_blocking_threads(8)
-        .thread_name("lucent-async")
+        .thread_name("halo-async")
         .enable_all()
         .build()
         .expect("build the async runtime");
     tauri::async_runtime::set(runtime.handle().clone());
 
-    let db = Db::open().expect(r"open %APPDATA%\lucent\lucent.db");
+    let db = Db::open().expect(r"open %APPDATA%\halo\halo.db");
     let settings = Settings::load(&db);
     // Autostart follows the setting (on for a fresh install) and is re-pointed at this exe on every
-    // start, so a moved or renamed copy (lucent.exe -> Lucent.exe) keeps launching with Windows.
+    // start, so a moved or renamed copy (halo.exe -> Halo.exe) keeps launching with Windows.
     // Builds run from cargo's `target\` (dev, e2e) never register implicitly; the Settings toggle still does.
     let build_output = std::env::current_exe().map(|p| p.components().any(|c| c.as_os_str().eq_ignore_ascii_case("target") || c.as_os_str().eq_ignore_ascii_case("debug"))).unwrap_or(true);
-    if settings.launch_at_login && !build_output {
-        let _ = win32::set_launch_at_login(true);
+    if !build_output {
+        // Also drops the pre-rename "lucent" Run value, so a migrated install never launches twice.
+        let _ = win32::set_launch_at_login(settings.launch_at_login);
     }
 
     let app = tauri::Builder::default()
@@ -320,6 +322,18 @@ pub fn run() {
             commands::export_recipe,
             commands::search_hotkey_status,
             commands::launch_new_window,
+
+            // Halo smart features
+            smart::store::smart_get,
+            smart::store::smart_set,
+            smart::ai::ai_complete,
+            smart::ai::ai_stream,
+            smart::ai::ai_cancel,
+            smart::ai::ai_status,
+            smart::ai::ai_set_key,
+            smart::ai::ai_list_models,
+            smart::ai::ai_test,
+            smart::context::get_context,
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {
@@ -347,7 +361,7 @@ pub fn run() {
 
             // The taskbar mode is applied by the dock page's first `overlay_ready`, never before: a dock that never came up
             // (broken WebView2, GPU) left the PC with neither taskbar nor Start, again after every reboot (autostart).
-            // A Lucent killed before its guardian ran may have left its reserved bands behind.
+            // A Halo killed before its guardian ran may have left its reserved bands behind.
             win32::appbar::repair_from_persisted();
             win32::sentinel::set_search_hotkey(settings.search_hotkey);
 
@@ -441,7 +455,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("build lucent");
+        .expect("build halo");
 
     app.run(|_app, event| {
         if let RunEvent::ExitRequested { .. } | RunEvent::Exit = event {
