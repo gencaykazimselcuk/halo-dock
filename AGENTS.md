@@ -37,3 +37,7 @@ Rust backend on the `windows` crate). It is based on Lucent by Ayoub-Yone (MIT, 
 | Rules | `src/smart/types.ts`: `Trigger`, `Action`, `Rule`, `RuleRun`; ns `"rules"` → `{rules: Rule[]}`, ns `"rules.log"` → `{runs: RuleRun[]}` (cap 200) | — |
 | Tools | `src/smart/tools.ts`: `HaloTool`, `registerTool`, `listTools`, `getTool`, `runTool`; `src/smart/tools/index.ts` `registerBuiltinTools()` (stub → H-04) | — |
 | Settings UI | `src/components/SettingsModal.tsx` group `settings.group.halo`; stub panels in `src/components/smart/settings/` | — |
+
+## Cross-feature seams (stubs on main, owners fill them in)
+- `src/smart/assistantBridge.ts` — `openAssistant({prompt, autoSend})` (emits `assistant:open`), `runAssistantPrompt(prompt)`. Owner: H-03.
+- `src/smart/search/types.ts` — `SearchIntent`, `ScoredIntent` (fixed contract). `intents.ts` `parseIntents()` and `frecency.ts` `recordPick()/frecencyBoost()` — owner H-10. Rendering/executing intents — H-11.
