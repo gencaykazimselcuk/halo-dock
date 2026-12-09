@@ -19,13 +19,8 @@ jobs:
         with: { workspaces: src-tauri }
       - run: npm ci
       - run: npm run build
-      - name: Static checks
-        run: |
-          node scripts/check-ambient.mjs
-          node scripts/check-calc.mjs
-          node scripts/check-dock-apps.mjs
-          node scripts/check-glass.mjs
-          node scripts/check-recipes.mjs
-          node scripts/check-search.mjs
+      - name: Static checks (every scripts/check-*.mjs)
+        shell: bash
+        run: for f in scripts/check-*.mjs; do echo "== $f"; node "$f" || exit 1; done
       - run: cargo test --lib
         working-directory: src-tauri
