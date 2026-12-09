@@ -2,7 +2,7 @@
 //!
 //! Only on demand, from the button in Settings (`check_for_update`): never on its own. A newer release is
 //! downloaded, the native taskbar is restored (invariant 2), then the passive NSIS installer replaces the exe and
-//! relaunches lucent. A dev / cargo build (`debug_assertions`) never installs.
+//! relaunches halo. A dev / cargo build (`debug_assertions`) never installs.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -47,7 +47,7 @@ pub async fn check(app: &AppHandle) -> Result<Option<String>, String> {
 async fn install(app: &AppHandle, update: Update) -> tauri_plugin_updater::Result<()> {
     let result = update.download_and_install(|_, _| {}, || crate::win32::taskbar::restore_for_exit()).await;
     if result.is_err() && taskbar::quitting() {
-        // The installer never took over (an antivirus blocked it, the download was refused...) and Lucent keeps
+        // The installer never took over (an antivirus blocked it, the download was refused...) and Halo keeps
         // running: hand the taskbar back to the user's mode instead of leaving Windows' bar out next to the dock,
         // unable to hide it again until the next start (#13).
         taskbar::cancel_quit();

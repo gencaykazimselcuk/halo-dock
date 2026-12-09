@@ -1,8 +1,11 @@
 # Credits
 
+Halo is based on [Lucent](https://github.com/Ayoub-Yone/Lucent) by Ayoub-Yone, MIT License.
+
+
 ## Orchard Core (concepts only)
 
-Lucent's module vocabulary borrows ideas from [Orchard Core](https://github.com/OrchardCMS/OrchardCore),
+Halo's module vocabulary borrows ideas from [Orchard Core](https://github.com/OrchardCMS/OrchardCore),
 the open-source .NET CMS by the .NET Foundation and contributors, licensed under the BSD 3-Clause License
 ([LICENSE.txt](https://github.com/OrchardCMS/OrchardCore/blob/main/LICENSE.txt)).
 
@@ -15,7 +18,7 @@ Ideas taken, re-implemented from scratch in TypeScript and Rust:
 - **Declared capabilities per module** (Orchard module manifests): each widget lists what it reads or changes on
   the PC (`capabilities` in `src/widgets/WidgetRegistry.ts`), shown as badges in Settings › Modules.
 
-No Orchard Core source code, assets or text are included in Lucent.
+No Orchard Core source code, assets or text are included in Halo.
 
 ## Libraries
 

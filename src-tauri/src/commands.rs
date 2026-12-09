@@ -112,7 +112,7 @@ pub fn set_hit_regions(window: WebviewWindow, rects: Vec<HitRect>, capture_all: 
     window_manager::set_hit_regions(window, rects, capture_all, hold, css_width);
 }
 
-/// "off" | "on" | "taken": whether Alt+Space is Lucent's (`searchHotkey`), or another program holds it.
+/// "off" | "on" | "taken": whether Alt+Space is Halo's (`searchHotkey`), or another program holds it.
 #[tauri::command]
 pub fn search_hotkey_status() -> &'static str {
     crate::win32::sentinel::search_hotkey_status()
@@ -192,7 +192,7 @@ pub async fn close_window(app: AppHandle, label: String) -> Result<(), String> {
     window_manager::close_modal(&app, &label)
 }
 
-/// Show a Lucent toast; the toast window is created on demand (see `window_manager::push_toast`).
+/// Show a Halo toast; the toast window is created on demand (see `window_manager::push_toast`).
 /// Async on purpose: a sync command runs on the main thread, and building the window there (inside
 /// the IPC handler) deadlocks WebView2.
 #[tauri::command]
@@ -302,7 +302,7 @@ fn save_pins(state: &AppState, pins: Vec<apps_enum::Pin>) -> Result<(), String> 
     Ok(())
 }
 
-/// Appends to the Lucent pin list (dock order = list order); no-op if already pinned.
+/// Appends to the Halo pin list (dock order = list order); no-op if already pinned.
 #[tauri::command]
 pub async fn pin_app(state: State<'_, AppState>, target: String, name: String, icon_key: String) -> Result<(), String> {
     let lookup = target.clone();
@@ -711,7 +711,7 @@ pub async fn get_app_window_previews(app_id: String) -> Result<Vec<crate::win32:
 }
 
 /// Preview click: that window to the front (restored when minimized). Not `close_window`, which
-/// closes lucent's own modal windows.
+/// closes halo's own modal windows.
 #[tauri::command]
 pub async fn focus_app_window(hwnd: i64) -> Result<(), String> {
     blocking(move || crate::win32::window_previews::focus(hwnd)).await
@@ -742,7 +742,7 @@ pub fn winkey_ack(press: u64) {
 }
 
 /// Settings' « Check for updates »: `None` when this is the latest version, else the version now downloading
-/// (the installer then replaces and relaunches Lucent; a dev build only reports it).
+/// (the installer then replaces and relaunches Halo; a dev build only reports it).
 #[tauri::command]
 pub async fn check_for_update(app: AppHandle) -> Result<Option<String>, String> {
     crate::updater::check(&app).await
@@ -820,7 +820,7 @@ pub async fn fetch_mawaqit_timings(mosque_slug: String) -> Result<Value, String>
     prayer_times::mawaqit_today(&api_poller::CLIENT, &mosque_slug).await
 }
 
-/// Native Windows toast (prayer alerts). Respects lucent's own « Ne pas déranger ».
+/// Native Windows toast (prayer alerts). Respects halo's own « Ne pas déranger ».
 #[tauri::command]
 pub fn notify_native(app: AppHandle, state: State<'_, AppState>, title: String, body: String) -> Result<(), String> {
     use tauri_plugin_notification::NotificationExt;
@@ -853,7 +853,7 @@ pub async fn add_local_event(app: AppHandle, title: String, start: String, end: 
             "allDay": false,
             "location": null,
             "url": null,
-            "calendar": "Lucent",
+            "calendar": "Halo",
         }));
         // Past events are pruned so the list stays small.
         let cutoff = chrono::Utc::now() - chrono::Duration::days(30);
@@ -1476,7 +1476,7 @@ pub fn shelf_copy(state: State<'_, AppState>, path: Option<String>) -> Result<()
 }
 
 // ---------------------------------------------------------------------------------------------
-// Recipes (.lucent-recipe.json)
+// Recipes (.halo-recipe.json)
 // ---------------------------------------------------------------------------------------------
 
 /// "My Setup!" -> "My Setup" (letters, digits, space, - and _ only; at most 60 characters).
@@ -1486,7 +1486,7 @@ pub fn recipe_file_name(name: &str) -> String {
     if clean.is_empty() { "recipe".into() } else { clean.to_string() }
 }
 
-/// Writes the recipe (a JSON object, <= 256 KB) to `%APPDATA%\lucent\recipes\` and shows it in Explorer.
+/// Writes the recipe (a JSON object, <= 256 KB) to `%APPDATA%\halo\recipes\` and shows it in Explorer.
 #[tauri::command]
 pub async fn export_recipe(name: String, recipe: Value) -> Result<String, String> {
     blocking(move || {
@@ -1499,7 +1499,7 @@ pub async fn export_recipe(name: String, recipe: Value) -> Result<String, String
         }
         let dir = crate::storage::db::data_dir().join("recipes");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let path = dir.join(format!("{}.lucent-recipe.json", recipe_file_name(&name)));
+        let path = dir.join(format!("{}.halo-recipe.json", recipe_file_name(&name)));
         std::fs::write(&path, text).map_err(|e| e.to_string())?;
         let shown = path.to_string_lossy().to_string();
         let _ = apps_enum::shell_open("explorer.exe", Some(&format!("/select,\"{shown}\"")));

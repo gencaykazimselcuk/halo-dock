@@ -2,13 +2,13 @@
 //!
 //! Windows keeps no readable copy of a tray icon once it changed: `NotifyIconSettings\IconSnapshot` is the first
 //! picture only. The icon travels in the `WM_COPYDATA` message `Shell_NotifyIcon` sends to the window of class
-//! `Shell_TrayWnd`, so Lucent owns an invisible window of that class kept above Explorer's:
+//! `Shell_TrayWnd`, so Halo owns an invisible window of that class kept above Explorer's:
 //! * every message is forwarded to Explorer's taskbar and its answer returned, so the Windows tray stays exact and
-//!   takes over seamlessly the moment Lucent exits (the window dies with the process);
+//!   takes over seamlessly the moment Halo exits (the window dies with the process);
 //! * the icon, its callback message and its version are noted on the way, which also gives real clicks and the app's
 //!   own right-click menu (`click`).
 //!
-//! Safety: the window exists only while Lucent replaces the taskbar and Explorer's taskbar is there. Explorer gone
+//! Safety: the window exists only while Halo replaces the taskbar and Explorer's taskbar is there. Explorer gone
 //! (crash, restart) = the window goes at the next tick, so a starting Explorer never finds a taskbar that is not its
 //! own. Its thread does nothing else, and forwarding gives up on a hung Explorer.
 //! Nothing is read from another process: the data is what the app itself sent.
@@ -313,7 +313,7 @@ unsafe extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam:
 }
 
 /// Ask every app to add its tray icon again (what Explorer does when it restarts), so the icons that were already
-/// there reach us. Explorer and Lucent are left out.
+/// there reach us. Explorer and Halo are left out.
 fn ask_for_icons(real: HWND) {
     struct Ctx {
         msg: u32,
@@ -338,7 +338,7 @@ fn create_host(real: HWND) {
         CreateWindowExW(
             WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
             w!("Shell_TrayWnd"),
-            w!("Lucent tray host"),
+            w!("Halo tray host"),
             WS_POPUP,
             rect.left,
             rect.top,
@@ -353,14 +353,14 @@ fn create_host(real: HWND) {
     match made {
         Ok(hwnd) => {
             unsafe {
-                // Lucent running as administrator still hears ordinary apps.
+                // Halo running as administrator still hears ordinary apps.
                 let _ = ChangeWindowMessageFilterEx(hwnd, WM_COPYDATA, MSGFLT_ALLOW, None);
             }
             HOST.store(hwnd.0 as isize, Ordering::SeqCst);
             raise(hwnd, real);
             ask_for_icons(real);
         }
-        Err(err) => eprintln!("[lucent] could not create the tray host: {err}"),
+        Err(err) => eprintln!("[halo] could not create the tray host: {err}"),
     }
 }
 
@@ -416,7 +416,7 @@ fn tick() {
 /// Start the host thread. Called once, after the taskbar mode was applied.
 pub fn start(app: AppHandle) {
     let _ = APP.set(app);
-    let spawned = std::thread::Builder::new().name("lucent-tray-host".into()).spawn(|| unsafe {
+    let spawned = std::thread::Builder::new().name("halo-tray-host".into()).spawn(|| unsafe {
         let wc = WNDCLASSW {
             lpfnWndProc: Some(wnd_proc),
             hInstance: GetModuleHandleW(None).unwrap_or_default().into(),
@@ -424,7 +424,7 @@ pub fn start(app: AppHandle) {
             ..Default::default()
         };
         if RegisterClassW(&wc) == 0 {
-            eprintln!("[lucent] could not register the tray host class");
+            eprintln!("[halo] could not register the tray host class");
             return;
         }
         tick();
@@ -439,7 +439,7 @@ pub fn start(app: AppHandle) {
         }
     });
     if let Err(err) = spawned {
-        eprintln!("[lucent] could not start the tray host: {err}");
+        eprintln!("[halo] could not start the tray host: {err}");
     }
 }
 
