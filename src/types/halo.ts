@@ -7,6 +7,10 @@ import type { LucideIcon } from "lucide-react";
 
 /** beige + obsidian … cerulean: matte bars in the app-icon tile colours, each with its own app icon. */
 export type ThemeId =
+  /** The signature Halo theme: deep graphite liquid glass with a luminous ring accent (the default). */
+  | "halo"
+  /** Its light pair: pearl surface, graphite ink, the same luminous ring. */
+  | "halo-light"
   | "liquid-glass" | "matte-glass" | "white" | "beige" | "black"
   | "obsidian" | "cobalt" | "purple" | "teal" | "frost" | "rose" | "orange" | "cerulean"
   /** Fully transparent: no fill on the bar or its pills, only a hairline; icons and text sit on the wallpaper. */
@@ -39,6 +43,11 @@ export interface ThemeTokens {
   menu: string;
   shadow: string;
   usesGlassShader: boolean;
+  /**
+   * Three stops of the luminous halo ring (`--lb-halo-1..3`): focus glows, the active indicator, primary buttons,
+   * `GlowRing`. Omitted = derived from the user's accent colour.
+   */
+  halo?: [string, string, string];
 }
 
 export interface SizeTokens {
