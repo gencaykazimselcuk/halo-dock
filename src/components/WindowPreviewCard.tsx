@@ -198,8 +198,8 @@ export function WindowPreviewCard(props: {
                   if (el) boxes.current.set(w.hwnd, el);
                   else boxes.current.delete(w.hwnd);
                 }}
-                className="flex items-center justify-center overflow-hidden"
-                style={{ width: THUMB_W, height: THUMB_H, borderRadius: ITEM_RADIUS - ITEM_PAD, background: "rgb(0 0 0 / 0.28)" }}
+                className="lb-preview-thumb flex items-center justify-center overflow-hidden"
+                style={{ width: THUMB_W, height: THUMB_H, borderRadius: ITEM_RADIUS - ITEM_PAD }}
               >
                 {w.thumbnail ? (
                   <img src={w.thumbnail} alt="" draggable={false} className="max-h-full max-w-full object-contain" />

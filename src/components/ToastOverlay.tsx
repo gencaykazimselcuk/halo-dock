@@ -78,15 +78,16 @@ function ToastCard(props: { toast: LiveToast; fromBelow: boolean; onDismiss: (ke
         animation: `${fromBelow ? "lb-toast-in-up" : "lb-toast-in-down"} 260ms cubic-bezier(0.2, 0.9, 0.3, 1.1)`,
         opacity: toast.leaving ? 0 : 1,
         transform: toast.leaving ? `translateY(${fromBelow ? 10 : -10}px) scale(0.97)` : undefined,
-        transition: "opacity 200ms ease, transform 200ms ease",
+        // Exit eases in (accelerates away), within the 220 ms the card stays mounted.
+        transition: "opacity var(--lb-dur-exit) var(--lb-ease-in), transform 200ms var(--lb-ease-in)",
       }}
       role="status"
     >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]" style={{ background: "var(--lb-card)" }}>
-        <Icon size={18} style={{ color: kind.color }} />
+      <div className="lb-toast-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px]" style={{ ["--lb-toast-tint" as string]: kind.color }}>
+        <Icon size={18} strokeWidth={2.1} style={{ color: kind.color }} />
       </div>
       <div className="min-w-0 flex-1 leading-snug">
-        <div className="truncate text-[13.5px] font-semibold" title={toast.title}>{toast.title}</div>
+        <div className="truncate text-[13.5px] font-semibold tracking-[-0.005em]" title={toast.title}>{toast.title}</div>
         {toast.subtitle && <div className="truncate text-[12px] lb-muted">{toast.subtitle}</div>}
         {/* A question (keep / cancel): both answers on their own row so the title keeps its width. */}
         {toast.secondaryLabel && (
@@ -122,7 +123,7 @@ function ToastCard(props: { toast: LiveToast; fromBelow: boolean; onDismiss: (ke
         </button>
       )}
       <button className="lb-icon-btn absolute end-2 top-2 h-5 w-5" onClick={() => onDismiss(toast.key)} aria-label={t("common.dismiss")}>
-        <X size={12} />
+        <X size={12} strokeWidth={2.4} />
       </button>
     </div>
   );

@@ -58,14 +58,14 @@ function MenuList(props: { items: MenuItem[]; onClose: () => void; style: CSSPro
       >
         {items.map((item) => (
           <div key={item.id}>
-            {item.separatorBefore && <div className="mx-2 my-1 h-px" style={{ background: "var(--lb-track)" }} />}
+            {item.separatorBefore && <div className="lb-menu-sep mx-2.5 my-1 h-px" />}
             <button
               ref={(el) => {
                 if (el) rowRefs.current.set(item.id, el);
               }}
               role="menuitem"
               disabled={item.disabled}
-              className="mx-1.5 flex h-[28px] w-[calc(100%-12px)] items-center gap-2 rounded-[calc(var(--lb-menu-radius)-6px)] border-none bg-transparent px-2 text-start"
+              className="lb-menu-item mx-1.5 flex h-[28px] w-[calc(100%-12px)] items-center gap-2 rounded-[calc(var(--lb-menu-radius)-6px)] border-none bg-transparent px-2 text-start"
               style={{
                 color: item.danger ? "var(--lb-red)" : item.disabled ? "var(--lb-faint)" : "inherit",
                 background: openSub === item.id ? "var(--lb-card-hover)" : undefined,
@@ -86,7 +86,7 @@ function MenuList(props: { items: MenuItem[]; onClose: () => void; style: CSSPro
               }}
             >
               <span className="flex w-4 shrink-0 justify-center">
-                {item.checked ? <Check size={13} /> : item.icon ? <item.icon size={14} className="opacity-80" /> : null}
+                {item.checked ? <Check size={13} strokeWidth={2.4} /> : item.icon ? <item.icon size={14} strokeWidth={2.1} className="opacity-80" /> : null}
               </span>
               <span className="flex-1 truncate" title={item.label}>{item.label}</span>
               {item.submenu && <ChevronRight size={13} className="rtl-flip opacity-60" />}
