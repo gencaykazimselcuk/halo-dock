@@ -2,8 +2,12 @@
 // feature adds its own one-line start call here.
 
 import { registerBuiltinTools } from "./tools/index";
+import { startPredict } from "./predict/engine";
 
 export function startSmart(): () => void {
   registerBuiltinTools();
-  return () => {};
+  const stopPredict = startPredict();
+  return () => {
+    stopPredict();
+  };
 }

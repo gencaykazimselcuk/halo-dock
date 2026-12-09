@@ -10,7 +10,7 @@
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AppWindow as AppWindowIcon, Clock, FolderOpen, OctagonX, Pin, PinOff, Plus, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
+import { AppWindow as AppWindowIcon, Clock, EyeOff, FolderOpen, OctagonX, Pin, PinOff, Plus, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
 import { Popover } from "../components/ui";
@@ -23,6 +23,9 @@ import { exeKey, moveId, orderApps, stepVolume } from "../lib/dockApps";
 import { pushDragCapture } from "../lib/hitRegions";
 import { isRtl } from "../lib/rtl";
 import type { AppAudio, AppEntry, BrowserProfile, RecentItem, WidgetProps } from "../types/halo";
+import { blockSuggestion, nameOf, observeDockApps, recordDockLaunch, type Suggestion } from "../smart/predict/engine";
+import { reasonText, usePredictT } from "../smart/predict/i18n";
+import { useDockSuggestions, usePredictPrefs } from "../smart/predict/useSuggestions";
 
 /** Successful icons only; misses are retried (the backend may be busy or the file still loading). */
 const iconCache = new Map<string, string>();
@@ -161,6 +164,7 @@ function AppButton(props: {
     if (!target || launching.current) return;
     launching.current = true;
     bounce();
+    if (!inPreview) recordDockLaunch(app);
     (newWindow ? ipc.launchNewWindow(target) : ipc.launchApp(target))
       .catch((e) => {
         setBouncing(false);
@@ -644,6 +648,8 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
         .listApps()
         .then((list) => {
           if (!alive) return;
+          // Predictive dock (H-07): launch targets and the app in front feed the model.
+          if (!preview && !isExtraDock) observeDockApps(list);
           const next = preview ? list.slice(0, 5) : list;
           // Same apps, windows and titles: no re-render of every icon (and icon-rect pass) every 1.5 s.
           const key = JSON.stringify(next);
@@ -671,11 +677,153 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
           <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
         ))}
         {apps.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
+        <PredictedApps apps={apps} active={!preview} vertical={vertical} onError={setError} onChanged={reload} />
       </div>
       {hover && hovered && (
         <WindowPreviewCard app={hovered} anchor={hover.rect} onPointerEnter={keepPreview} onPointerLeave={scheduleClose} onDone={dismissPreview} />
       )}
       <div className="lb-apps-sep mx-[calc(var(--lb-gap)+2px)] h-[55%] w-px shrink-0" style={{ background: "var(--lb-track)" }} aria-hidden />
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- predictive dock (H-07)
+
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Soft entrance: a fade + gentle scale-up (fade only under reduced motion). */
+function useEntrance<T extends HTMLElement>(): React.RefObject<T | null> {
+  const ref = useRef<T | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof el.animate !== "function") return;
+    const frames = reducedMotion()
+      ? [{ opacity: 0 }, { opacity: 1 }]
+      : [{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "scale(1.04)", offset: 0.7 }, { opacity: 1, transform: "scale(1)" }];
+    el.animate(frames, { duration: reducedMotion() ? 140 : 420, easing: "cubic-bezier(0.2, 0.9, 0.3, 1)", fill: "backwards" });
+  }, []);
+  return ref;
+}
+
+/** Up to `maxSuggestions` predicted apps after the pinned / running group, behind a thin divider. Same slot,
+ *  size and magnification as the dock's own icons (they sit in the same `data-mag-group`). */
+function PredictedApps(props: { apps: AppEntry[]; active: boolean; vertical: boolean; onError: (msg: string) => void; onChanged: () => void }) {
+  const prefs = usePredictPrefs();
+  const suggestions = useDockSuggestions(props.apps, props.active);
+  if (!props.active || !prefs.enabled || suggestions.length === 0) return null;
+  return (
+    <>
+      <PredictDivider vertical={props.vertical} />
+      {suggestions.map((s) => (
+        <SuggestionButton key={s.appKey} s={s} showReason={prefs.showReason} onError={props.onError} onChanged={props.onChanged} />
+      ))}
+    </>
+  );
+}
+
+function PredictDivider({ vertical }: { vertical: boolean }) {
+  const ref = useEntrance<HTMLSpanElement>();
+  return (
+    <span
+      ref={ref}
+      aria-hidden
+      className="shrink-0 rounded-full"
+      style={{
+        ...(vertical ? { width: "38%", height: 1, margin: "3px 0" } : { width: 1, height: "38%", margin: "0 3px" }),
+        background: "linear-gradient(var(--lb-track), var(--lb-track))",
+        opacity: 0.9,
+      }}
+    />
+  );
+}
+
+function SuggestionButton(props: { s: Suggestion; showReason: boolean; onError: (msg: string) => void; onChanged: () => void }) {
+  const { s, showReason, onError, onChanged } = props;
+  const { t } = useI18n();
+  const { tp, lang } = usePredictT();
+  const icon = useIcon(s.target.icon);
+  const enter = useEntrance<HTMLSpanElement>();
+  const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
+  const [hot, setHot] = useState(false);
+  const [bouncing, setBouncing] = useState(false);
+  const bounceSince = useRef(0);
+  const launching = useRef(false);
+  const name = s.target.name;
+  const why = reasonText(tp, lang, name, s.reason, nameOf);
+  // The magnifier label is the dock's tooltip: the reason sentence names the app itself for time of day.
+  const label = !showReason ? name : s.reason.kind === "timeOfDay" ? why : `${name} · ${why}`;
+  const away = getHub().position === "top" ? 1 : -1;
+
+  const launch = () => {
+    if (launching.current) return;
+    launching.current = true;
+    bounceSince.current = Date.now();
+    setBouncing(true);
+    recordDockLaunch({ exePath: null, launchPath: s.target.path, name, iconKey: s.target.icon }, s.appKey);
+    ipc
+      .launchApp(s.target.path)
+      .then(() => window.setTimeout(onChanged, 400))
+      .catch((e) => {
+        setBouncing(false);
+        onError(errorMessage(e));
+      })
+      .finally(() => (launching.current = false));
+  };
+  const items: MenuItem[] = [
+    { id: "open", label: t("apps.open"), icon: AppWindowIcon, onSelect: launch },
+    { id: "pin", label: t("apps.pin"), icon: Pin, onSelect: () => void ipc.pinApp(s.target.path, name, s.target.icon).then(onChanged, (e) => onError(errorMessage(e))) },
+    { id: "dont-suggest", label: tp("predict.dontSuggest"), icon: EyeOff, separatorBefore: true, onSelect: () => void blockSuggestion(s.appKey).catch((e) => onError(errorMessage(e))) },
+  ];
+
+  return (
+    <>
+      <button
+        data-mag=""
+        data-mag-label={label}
+        data-predict={s.reason.kind}
+        aria-label={`${tp("predict.suggested")}: ${label}`}
+        className="lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center rounded-[12px]"
+        style={{ width: "calc(var(--lb-icon) + 12px)" }}
+        onClick={launch}
+        onAuxClick={(e) => e.button === 1 && launch()}
+        onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+        onPointerEnter={() => setHot(true)}
+        onPointerLeave={() => setHot(false)}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setCtx({ x: e.clientX, y: e.clientY });
+        }}
+      >
+        <span data-mag-icon="" className="flex items-center justify-center" style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", ["--lb-away" as string]: away }}>
+          <span
+            ref={enter}
+            className="flex items-center justify-center"
+            style={{
+              width: "var(--lb-icon)",
+              height: "var(--lb-icon)",
+              // Quieter than a real app until hovered: a suggestion, not something already open.
+              opacity: hot ? 1 : 0.8,
+              filter: hot ? "none" : "saturate(0.85)",
+              transition: "opacity 180ms ease, filter 180ms ease",
+            }}
+            onAnimationIteration={() => Date.now() - bounceSince.current > 6000 && setBouncing(false)}
+          >
+            {icon ? (
+              <img src={icon} alt="" draggable={false} className={`lb-dock-img ${bouncing ? "lb-dock-launch" : ""}`} style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", imageRendering: "auto" }} />
+            ) : (
+              <AppWindowIcon style={{ width: "var(--lb-icon)", height: "var(--lb-icon)" }} className={`lb-muted lb-dock-img ${bouncing ? "lb-dock-launch" : ""}`} />
+            )}
+          </span>
+        </span>
+        {/* Soft accent glow where a running app has its dot: marks the icon as a suggestion. */}
+        <span
+          aria-hidden
+          className="pointer-events-none absolute bottom-[2px] left-1/2 h-[3px] w-[3px] -translate-x-1/2 rounded-full"
+          style={{ background: "var(--lb-accent)", opacity: hot ? 0.9 : 0.55, boxShadow: "0 0 6px 1px color-mix(in oklch, var(--lb-accent) 70%, transparent)", transition: "opacity 180ms ease" }}
+        />
+      </button>
+      {ctx && <ContextMenu x={ctx.x} y={ctx.y} items={items} preferUp={getHub().position === "bottom"} onClose={() => setCtx(null)} />}
+    </>
   );
 }
