@@ -4,10 +4,14 @@
 import { registerBuiltinTools } from "./tools/index";
 import { startRuleEngine } from "./automations/engine";
 import { startReminders } from "./reminders";
+import { startPredict } from "./predict/engine";
 
 export function startSmart(): () => void {
   registerBuiltinTools();
   startRuleEngine(); // H-08 context automations (idempotent; lives as long as the dock window)
   startReminders();
-  return () => {};
+  const stopPredict = startPredict();
+  return () => {
+    stopPredict();
+  };
 }
