@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Halo mark</title>
+  <!-- The Halo mark without its tile (transparent): the Start button draws its own tile in CSS.
+       Raster: public/app-icons/beige-capsule.png. -->
+  <defs>
+    <radialGradient id="tile" cx="0.5" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#2a2b36"/>
+      <stop offset="0.55" stop-color="#17181f"/>
+      <stop offset="1" stop-color="#0c0d12"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.10"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0.12" y1="0.1" x2="0.9" y2="0.95">
+      <stop offset="0" stop-color="#a78bfa"/>
+      <stop offset="0.5" stop-color="#7c8cff"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+    <radialGradient id="dot" cx="0.42" cy="0.38" r="0.7">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.55" stop-color="#bdf6ff"/>
+      <stop offset="1" stop-color="#5fe3f5"/>
+    </radialGradient>
+    <radialGradient id="pool" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#5b7cff" stop-opacity="0.30"/>
+      <stop offset="1" stop-color="#5b7cff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="34"/>
+    </filter>
+    <filter id="dotglow" x="-150%" y="-150%" width="400%" height="400%">
+      <feGaussianBlur stdDeviation="26"/>
+    </filter>
+    <clipPath id="tileclip">
+      <rect x="16" y="16" width="992" height="992" rx="228"/>
+    </clipPath>
+  </defs>
+  <g>
+    <!-- glow under the ring -->
+    <circle cx="512" cy="470" r="250" fill="none" stroke="url(#ring)" stroke-width="104"
+            stroke-dasharray="1286.8 284" stroke-dashoffset="-534.7" stroke-linecap="round"
+            opacity="0.75" filter="url(#glow)"/>
+    <circle cx="512" cy="728" r="60" fill="#5fe3f5" opacity="0.8" filter="url(#dotglow)"/>
+  </g>
+
+  <!-- the ring -->
+  <circle cx="512" cy="470" r="250" fill="none" stroke="url(#ring)" stroke-width="96"
+          stroke-dasharray="1286.8 284" stroke-dashoffset="-534.7" stroke-linecap="round"/>
+  <!-- inner highlight along the top of the ring -->
+  <path d="M 286.7 312.3 A 275 275 0 0 1 737.3 312.3" fill="none" stroke="#ffffff" stroke-opacity="0.32"
+        stroke-width="12" stroke-linecap="round"/>
+  <!-- the dot -->
+  <circle cx="512" cy="720" r="54" fill="url(#dot)"/>
+</svg>
