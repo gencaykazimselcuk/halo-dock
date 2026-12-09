@@ -334,6 +334,7 @@ pub fn run() {
             smart::ai::ai_list_models,
             smart::ai::ai_test,
             smart::context::get_context,
+            smart::clipboard_ai::clipboard_full_text,
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {
