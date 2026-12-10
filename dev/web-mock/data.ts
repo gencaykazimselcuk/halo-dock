@@ -58,7 +58,7 @@ export const FAKE_APPS: FakeApp[] = [
     icon: tile("wt", "#3b3f4a", "#16181d", `<path d="M18 24l9 8-9 8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 42h15" stroke="#7fd1ff" stroke-width="4" stroke-linecap="round"/>`) },
   { id: "spotify", name: "Spotify", exe: "C:\\Users\\Alex\\AppData\\Roaming\\Spotify\\Spotify.exe", pinned: true, windows: ["Spotify Premium"],
     icon: tile("sp", "#2bd66b", "#14a64a", `<path d="M19 26c9-3 19-2 27 3M21 33c7-2 15-1 21 2M23 40c5-1 11-1 15 2" stroke="#0b2b16" stroke-width="3.6" fill="none" stroke-linecap="round"/>`) },
-  { id: "discord", name: "Discord", exe: "C:\\Users\\Alex\\AppData\\Local\\Discord\\app-1.0\\Discord.exe", pinned: true, windows: [],
+  { id: "discord", name: "Discord", exe: "C:\\Users\\Alex\\AppData\\Local\\Discord\\app-1.0\\Discord.exe", pinned: false, windows: [],
     icon: tile("dc", "#7983f5", "#5865f2", `<path d="M20 22c4-2 8-3 12-3s8 1 12 3c3 5 5 11 4 18-3 3-7 4-9 4l-2-3c2-1 3-1 4-2-6 3-12 3-18 0 1 1 2 1 4 2l-2 3c-2 0-6-1-9-4-1-7 1-13 4-18z" fill="#fff"/><circle cx="26" cy="33" r="3" fill="#5865f2"/><circle cx="38" cy="33" r="3" fill="#5865f2"/>`) },
   { id: "figma", name: "Figma", exe: "C:\\Users\\Alex\\AppData\\Local\\Figma\\Figma.exe", pinned: false, windows: [],
     icon: tile("fg", "#2c2c2c", "#111", `<circle cx="38" cy="32" r="6" fill="#1abcfe"/><path d="M26 14h6v12h-6a6 6 0 0 1 0-12z" fill="#f24e1e"/><path d="M32 14h6a6 6 0 0 1 0 12h-6z" fill="#ff7262"/><path d="M26 26h6v12h-6a6 6 0 0 1 0-12z" fill="#a259ff"/><path d="M26 38h6v6a6 6 0 1 1-6-6z" fill="#0acf83"/>`) },
@@ -114,11 +114,11 @@ export function coverArt(): string {
 
 // ---------------------------------------------------------------- settings & layout
 
-const THEME_ALIASES: Record<string, ThemeId> = { halo: "beige", glass: "liquid-glass", dark: "obsidian", light: "white" };
+const THEME_ALIASES: Record<string, ThemeId> = { glass: "liquid-glass", dark: "obsidian", light: "halo-light" };
 
 export function defaultSettings(): Settings {
   const themeParam = params.get("theme");
-  const theme = (themeParam ? THEME_ALIASES[themeParam] ?? themeParam : "beige") as ThemeId;
+  const theme = (themeParam ? THEME_ALIASES[themeParam] ?? themeParam : "halo") as ThemeId;
   return {
     theme,
     size: (params.get("size") as Settings["size"]) ?? "medium",

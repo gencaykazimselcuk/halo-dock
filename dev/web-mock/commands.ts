@@ -298,6 +298,7 @@ export const COMMANDS: Record<string, Handler> = {
   // clipboard
   clipboard_list: () => clipboard,
   clipboard_paste: () => "pasted",
+  clipboard_full_text: ({ id }) => clipboard.find((c) => c.id === id)?.text ?? null,
   clipboard_pin: ({ id, pinned }) => clipboard.map((c) => (c.id === id ? Object.assign(c, { pinned }) : c)),
   clipboard_delete: ({ id }) => clipboard.splice(0, clipboard.length, ...clipboard.filter((c) => c.id !== id)) && clipboard,
   clipboard_clear: () => (clipboard.splice(0), clipboard),
