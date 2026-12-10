@@ -2311,11 +2311,9 @@ html[data-eco="true"] .lb-frame-preset {
 :is([data-theme="halo"], [data-theme="halo-light"]) .lb-pill[data-outline="off"] .lb-winbtn::before {
   display: none;
 }
-/* Active app indicator: the ring's gradient with a soft glow. `.lb-indicator[data-active="true"]` is the supported
-   hook; the second selector reaches the current PinnedRunningApps dot (14 px wide only while its app is focused)
-   until it adopts the class, and simply stops matching if that markup changes. */
-:is([data-theme="halo"], [data-theme="halo-light"]) .lb-indicator[data-active="true"],
-:is([data-theme="halo"], [data-theme="halo-light"]) [data-app-id] > span.absolute.rounded-full[style*="width: 14px"] {
+/* Active app indicator: the ring's gradient with a soft glow. `.lb-indicator[data-active="true"]` is the
+   focused-app dot in PinnedRunningApps. */
+:is([data-theme="halo"], [data-theme="halo-light"]) .lb-indicator[data-active="true"] {
   background: var(--lb-halo-gradient) !important;
   box-shadow: 0 0 6px 0 color-mix(in oklch, var(--lb-halo-2) 70%, transparent), 0 0 1px color-mix(in oklch, var(--lb-halo-1) 90%, transparent);
 }
