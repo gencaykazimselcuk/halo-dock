@@ -9,7 +9,10 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "dev:isolated": "node scripts/dev-isolated.mjs"
+    "dev:isolated": "node scripts/dev-isolated.mjs",
+    "preview:web": "vite --config vite.web.config.ts",
+    "preview:web:check": "tsc -p dev/web-mock/tsconfig.json && node scripts/web-mock-coverage.mjs",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -25,6 +28,7 @@
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
+    "playwright": "1.65.2",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vite": "^8.0.16"
