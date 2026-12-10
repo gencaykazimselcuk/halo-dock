@@ -9,6 +9,16 @@
   that can act on your desktop, in one floating bar. By <a href="https://github.com/gencaykazimselcuk">Gencay Kazim Selcuk</a>.
 </p>
 
+<p align="center">
+  <a href="docs/demo/halo-dock-promo.mp4">
+    <img src="docs/demo/halo-dock-promo-poster.png" alt="Watch the Halo demo video (0:52)" width="100%">
+  </a>
+</p>
+
+<p align="center">
+  <sub><a href="docs/demo/halo-dock-promo.mp4">▶ Watch the 52-second demo video (1080p60)</a> · <a href="https://github.com/gencaykazimselcuk/halo-dock/raw/main/docs/demo/halo-dock-promo.mp4">Direct MP4</a></sub>
+</p>
+
 ![The Halo dock at the bottom of the screen](docs/screenshots/dock.png)
 
 ## Download
