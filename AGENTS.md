@@ -54,3 +54,18 @@ Rust backend on the `windows` crate). It is based on Lucent by Ayoub-Yone (MIT, 
 - Loops on decorations must be stepped and stop under `html[data-eco="true"]` and `prefers-reduced-motion`.
 - Themes: `halo` (default, graphite liquid glass — listed in Rust `uses_glass_capture`) and `halo-light` (solid pearl).
   Active indicators should use `.lb-indicator[data-active="true"]` to get the halo gradient on the Halo themes.
+
+## Browser preview (no Windows needed)
+- `npm run preview:web` → http://127.0.0.1:1430/__halo (index of every window route; pick theme / language /
+  size / wallpaper there). Routes are `/?window=dock|settings|picker|setup|toast|mini-player|motion`, plus
+  `&tab=<settings tab>`, `&theme=<ThemeId>`, `&lang=<code>`, `&size=`, `&position=`, `&wall=bloom|dusk|light`,
+  `&fresh` (ignore localStorage), `&reset` (clear it). Config: `vite.web.config.ts` (the Tauri build never loads it).
+- Every `@tauri-apps/api/*` / `@tauri-apps/plugin-*` import resolves to `dev/web-mock/api/<name>.ts` /
+  `dev/web-mock/plugin/<name>.ts`; an unmocked module fails the preview with the file to add.
+- **New Tauri command?** Add one entry to the table in `dev/web-mock/commands.ts`
+  (`my_command: (args) => result`, args = the object given to `invoke`; use `fireSoon("event", payload)` to emit).
+  Unknown commands log one `console.warn` and resolve to `null`. Fake data lives in `dev/web-mock/data.ts`.
+  `npm run preview:web:check` type-checks the mocks and lists invoked commands with no entry.
+- Screenshots: `npx playwright install chromium` once, then `npm run screenshots` (or `node scripts/screenshots.mjs
+  dock settings-ai` for a subset) → `docs/screenshots/*.png` at 1600×900; exits 1 on page / console errors.
+  Neither script is a `check-*.mjs` CI gate.

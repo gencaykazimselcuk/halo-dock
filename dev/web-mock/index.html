@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Halo · browser preview</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<style>
+  :root { color-scheme: dark; font-family: "Segoe UI", system-ui, sans-serif; }
+  body { margin: 0; min-height: 100vh; color: #eef3ff;
+    background: radial-gradient(circle at 50% 62%, #3f8cff 0, transparent 45%), radial-gradient(circle at 66% 48%, #9a5aff 0, transparent 30%),
+      radial-gradient(circle at 82% 88%, #ff6eb4 0, transparent 35%), linear-gradient(135deg, #0b1a3a, #14306e 55%, #0a1230); }
+  main { max-width: 980px; margin: 0 auto; padding: 40px 24px 64px; }
+  h1 { margin: 0 0 4px; font-size: 28px; } p { margin: 0 0 20px; opacity: .8; }
+  .bar, section { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 16px; padding: 16px 18px; margin-bottom: 16px; backdrop-filter: blur(24px) saturate(1.4); }
+  .bar { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+  label { font-size: 13px; opacity: .85; } select { margin-left: 6px; background: rgba(0,0,0,.35); color: inherit; border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 4px 8px; }
+  h2 { margin: 0 0 10px; font-size: 15px; letter-spacing: .02em; opacity: .9; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  a { display: inline-block; padding: 7px 12px; border-radius: 10px; background: rgba(255,255,255,.12); color: #fff; text-decoration: none; font-size: 13px; border: 1px solid rgba(255,255,255,.14); }
+  a:hover { background: rgba(255,255,255,.22); }
+  code { font-size: 12px; opacity: .75; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Halo · browser preview</h1>
+  <p>Every window route with mocked Tauri IPC (<code>dev/web-mock/</code>). Pick a theme and language, then open a route.</p>
+  <div class="bar">
+    <label>Theme <select id="theme"></select></label>
+    <label>Language <select id="lang"></select></label>
+    <label>Size <select id="size"><option>medium</option><option>compact</option><option>xs</option><option>large</option></select></label>
+    <label>Wallpaper <select id="wall"><option>bloom</option><option>dusk</option><option>light</option></select></label>
+  </div>
+  <div id="sections"></div>
+</main>
+<script>
+  const THEMES = ["halo", "halo-light", "liquid-glass", "matte-glass", "white", "beige", "black", "obsidian", "cobalt", "purple", "teal", "frost", "rose", "orange", "cerulean", "transparent"];
+  const LANGS = ["en", "fr", "es", "de", "pt", "it", "ru", "tr", "ar", "ja", "ko", "zh", "nl", "fa"];
+  const TABS = ["ai", "haloAutomations", "predict", "haloSearch", "general", "appearance", "widgets", "modules", "calendar", "accounts", "integrations", "automations", "advanced", "report"];
+  const SECTIONS = [
+    ["Dock", [["Dock", "window=dock"], ["Dock (top)", "window=dock&position=top"], ["Dock (left)", "window=dock&position=left"]]],
+    ["Settings", TABS.map((t) => [t, `window=settings&tab=${t}`])],
+    ["Other windows", [["Widget picker", "window=picker"], ["Setup wizard", "window=setup"], ["Toast", "window=toast"], ["Mini player", "window=mini-player"], ["Motion studio", "window=motion"]]],
+  ];
+  const fill = (id, list) => (document.getElementById(id).innerHTML = list.map((v) => `<option>${v}</option>`).join(""));
+  fill("theme", THEMES);
+  fill("lang", LANGS);
+  const q = new URLSearchParams(location.search);
+  for (const id of ["theme", "lang", "size", "wall"]) if (q.get(id)) document.getElementById(id).value = q.get(id);
+  function render() {
+    const v = (id) => document.getElementById(id).value;
+    const extra = `&theme=${v("theme")}&lang=${v("lang")}&size=${v("size")}&wall=${v("wall")}`;
+    document.getElementById("sections").innerHTML = SECTIONS.map(
+      ([title, links]) => `<section><h2>${title}</h2><ul>${links.map(([name, qs]) => `<li><a href="/?${qs}${extra}">${name}</a></li>`).join("")}</ul></section>`,
+    ).join("");
+  }
+  document.querySelectorAll("select").forEach((s) => s.addEventListener("change", render));
+  render();
+</script>
+</body>
+</html>
