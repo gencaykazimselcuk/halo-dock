@@ -164,4 +164,4 @@ Halo collects no personal data.
 
 ## Credits
 
-Halo builds on [Lucent](https://github.com/Ayoub-Yone/Lucent) by Ayoub-Yone (MIT). See [CREDITS.md](CREDITS.md) and [LICENSE](LICENSE).
+Halo builds on (MIT). See [CREDITS.md](CREDITS.md) and [LICENSE](LICENSE).
