@@ -1,6 +1,6 @@
 // Productivity tools: the Todos widget's list and the assistant's own notepad.
 
-import { ipc } from "../../lib/ipc";
+import { ipc, notifyTodosChanged } from "../../lib/ipc";
 import { bool, int, json, reqStr, type ToolRun } from "./util";
 
 /** Used when no Todos widget is on the dock. */
@@ -23,6 +23,7 @@ export const productivityTools = {
     const text = reqStr(args, "text", 500);
     const { list, widget } = await todoList();
     const todos = await ipc.addTodo(list, text);
+    notifyTodosChanged(list);
     const added = [...todos].reverse().find((t) => t.text === text);
     return `Added task${added ? ` #${added.id}` : ""}: "${text}"${widget ? "" : noWidget}.`;
   },
@@ -43,6 +44,7 @@ export const productivityTools = {
     const todo = current.find((t) => t.id === id);
     if (!todo) return `No task with id ${id}. Use list_todos to get the ids.`;
     await ipc.setTodoDone(list, id, done);
+    notifyTodosChanged(list);
     return `${done ? "Completed" : "Reopened"} task #${id}: "${todo.text}".`;
   },
 

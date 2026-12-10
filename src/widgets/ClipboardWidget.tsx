@@ -37,7 +37,7 @@ import { useHub } from "../engine/DataHub";
 import { LANGUAGES, useI18n, type Lang, type Params, type Translate, type TranslationKey } from "../i18n";
 import { clipboardStrings } from "../i18n/smart/clipboard";
 import { formatRelativeDay, formatTime } from "../lib/format";
-import { errorMessage, ipc, subscribe } from "../lib/ipc";
+import { errorMessage, ipc, notifyTodosChanged, subscribe } from "../lib/ipc";
 import { aiStream, DEFAULT_AI_PREFS, isAiError, type AiPrefs } from "../smart/ai";
 import {
   buildClipboardPrompt,
@@ -613,6 +613,7 @@ export function ClipboardWidget({ span, preview }: WidgetProps) {
       const list = layout.find((w) => w.widgetId === "todos")?.instanceId;
       if (!list) return setFlash({ kind: "info", text: ct("clipboard.ai.noTodoWidget") });
       for (const todo of todos) await ipc.addTodo(list, todo);
+      notifyTodosChanged(list);
       setTodosAdded(true);
       setFlash({ kind: "ok", text: ct("clipboard.ai.added", { n: todos.length }) });
     } catch (e) {

@@ -86,6 +86,10 @@ const SHOTS = [
     name: `settings-${tab}`,
     query: `window=settings&tab=${tab}&${common}`,
   })),
+  ...["de", "ja"].map((lang) => ({
+    name: `settings-ai-${lang}`,
+    query: `window=settings&tab=ai&theme=halo&lang=${lang}&fresh`,
+  })),
   { name: "picker", query: `window=picker&${common}` },
   { name: "setup", query: `window=setup&${common}` },
   { name: "toast", query: `window=toast&${common}` },
