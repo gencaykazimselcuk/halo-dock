@@ -363,7 +363,8 @@ function AppButton(props: {
           )}
         </span>
         <span
-          className="absolute bottom-[2px] left-1/2 h-[3px] -translate-x-1/2 rounded-full"
+          className="lb-indicator absolute bottom-[2px] left-1/2 h-[3px] -translate-x-1/2 rounded-full"
+          data-active={app.isActive ? "true" : undefined}
           style={{
             width: app.isActive ? 14 : running ? 4 : 0,
             background: app.isActive ? "var(--lb-accent)" : "var(--lb-muted)",

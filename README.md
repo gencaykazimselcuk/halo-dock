@@ -26,7 +26,7 @@ The AI features are optional: Halo works as a full dock without any account or k
 
 ### Ask Halo
 
-![Ask Halo, the assistant](docs/screenshots/assistant.png)
+![Ask Halo, the assistant](docs/screenshots/dock-assistant-tool.png)
 
 An assistant built into the dock. Bring your own key for **OpenAI**, **Anthropic**, **Gemini**, **OpenRouter** or
 **Groq**, or run it fully local with **Ollama**. Ask Halo uses tool calling to act through the dock: open or switch
@@ -36,18 +36,22 @@ apps, start a timer, change a setting, run an automation. Answers stream in as t
 
 ### Predictive dock
 
+![Predictive dock settings](docs/screenshots/settings-predict.png)
+
 The dock suggests the apps you are likely to open now, from your own usage patterns (time of day, what you just
 opened, the current context), and tells you why each one is suggested. The learning stays on your PC.
 
 ### Context automations
 
-![Context automations](docs/screenshots/automations.png)
+![Context automations](docs/screenshots/settings-haloAutomations.png)
 
 Halo notices what you are doing and adapts the dock. Start from a template — **Focus**, **Meeting**, **Gaming**,
 **Night** or **Battery** — build your own rules with triggers and actions, or **describe a rule** in plain words
 and let the AI draft it for you to review.
 
 ### Smart search
+
+![Smart search](docs/screenshots/dock-search.png)
 
 The built-in search does more than find apps and files: calculations, unit conversions, timers,
 reminders, shortcuts straight to Windows settings, and inline AI answers when a provider is configured.
