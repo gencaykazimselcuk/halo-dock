@@ -66,6 +66,22 @@ const SHOTS = [
       await page.locator('[data-testid="windows-button"]').first().click();
     },
   },
+  {
+    name: "dock-assistant",
+    query: `window=dock&${common}`,
+    action: async (page) => {
+      await page.evaluate(() => window.__haloMock.fire("assistant:open", { prompt: "What does my afternoon look like?", autoSend: true }));
+      await wait(3000);
+    },
+  },
+  {
+    name: "dock-assistant-tool",
+    query: `window=dock&${common}`,
+    action: async (page) => {
+      await page.evaluate(() => window.__haloMock.fire("assistant:open", { prompt: "Turn the volume down to 30", autoSend: true }));
+      await wait(3000);
+    },
+  },
   ...["ai", "haloAutomations", "predict", "haloSearch", "general", "appearance", "widgets", "modules"].map((tab) => ({
     name: `settings-${tab}`,
     query: `window=settings&tab=${tab}&${common}`,
