@@ -32,13 +32,13 @@ Rust backend on the `windows` crate). It is based on Lucent by Ayoub-Yone (MIT, 
 | Contract | Frontend | Backend |
 |---|---|---|
 | Smart store | `src/smart/store.ts`: `getSmart`, `setSmart`, `useSmart` (event `smart:changed`, payload `{ns}`) | `src-tauri/src/smart/store.rs`: `smart_get`, `smart_set` |
-| AI client | `src/smart/ai.ts`: `aiComplete`, `aiStream`, `aiStatus`, `aiSetKey`, `aiListModels`, `aiTest`, `isAiError`, `AiPrefs`/`DEFAULT_AI_PREFS` (ns `"ai"`); errors are `"<code>: ..."` strings | `src-tauri/src/smart/ai.rs` (stubs → H-01); events `ai:delta`/`ai:done` keyed by `streamId`, `ai_cancel` |
-| Context | `src/smart/context.ts`: `getContext`, `onContext` (`context:changed`), `useHaloContext` | `src-tauri/src/smart/context.rs` (`get_context`, stub → H-06) |
+| AI client | `src/smart/ai.ts`: `aiComplete`, `aiStream`, `aiStatus`, `aiSetKey`, `aiListModels`, `aiTest`, `isAiError`, `AiPrefs`/`DEFAULT_AI_PREFS` (ns `"ai"`); errors are `"<code>: ..."` strings | `src-tauri/src/smart/ai.rs`; events `ai:delta`/`ai:done` keyed by `streamId`, `ai_cancel` |
+| Context | `src/smart/context.ts`: `getContext`, `onContext` (`context:changed`), `useHaloContext` | `src-tauri/src/smart/context.rs` (`get_context`) |
 | Rules | `src/smart/types.ts`: `Trigger`, `Action`, `Rule`, `RuleRun`; ns `"rules"` → `{rules: Rule[]}`, ns `"rules.log"` → `{runs: RuleRun[]}` (cap 200) | — |
-| Tools | `src/smart/tools.ts`: `HaloTool`, `registerTool`, `listTools`, `getTool`, `runTool`; `src/smart/tools/index.ts` `registerBuiltinTools()` (stub → H-04) | — |
-| Settings UI | `src/components/SettingsModal.tsx` group `settings.group.halo`; stub panels in `src/components/smart/settings/` | — |
+| Tools | `src/smart/tools.ts`: `HaloTool`, `registerTool`, `listTools`, `getTool`, `runTool`; `src/smart/tools/index.ts` `registerBuiltinTools()` | — |
+| Settings UI | `src/components/SettingsModal.tsx` group `settings.group.halo`; panels in `src/components/smart/settings/` | — |
 
-## Cross-feature seams (stubs on main, owners fill them in)
+## Cross-feature seams
 - `src/smart/assistantBridge.ts` — `openAssistant({prompt, autoSend})` (emits `assistant:open`), `runAssistantPrompt(prompt)`. Owner: H-03.
 - `src/smart/search/types.ts` — `SearchIntent`, `ScoredIntent` (fixed contract). `intents.ts` `parseIntents()` and `frecency.ts` `recordPick()/frecencyBoost()` — owner H-10. Rendering/executing intents — H-11.
 

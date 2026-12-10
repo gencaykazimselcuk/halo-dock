@@ -22,7 +22,7 @@ import { Popover, WidgetCard } from "../components/ui";
 import { bus } from "../engine/EventBus";
 import { useI18n, type TranslationKey } from "../i18n";
 import { clamp, formatClock, formatDateTime, formatFullDate, formatMediumDate, formatNumericDate, formatTime, formatTimeSeconds } from "../lib/format";
-import { errorMessage, ipc } from "../lib/ipc";
+import { errorMessage, ipc, subscribe } from "../lib/ipc";
 import { useLocalState, useNow, useSettings } from "../lib/hooks";
 import type { Todo, WidgetProps } from "../types/halo";
 
@@ -168,7 +168,19 @@ export function TodosWidget({ span, instance, preview }: WidgetProps) {
 
   useEffect(() => {
     if (preview) return;
-    ipc.listTodos(list).then(setTodos).catch((e) => setError(errorMessage(e)));
+    const reload = () => ipc.listTodos(list).then(setTodos).catch((e) => setError(errorMessage(e)));
+    void reload();
+    // Todos added elsewhere (assistant tools, clipboard "Add all") reload this list.
+    const offBus = bus.on("todos:changed", ({ listId }) => {
+      if (listId === list) void reload();
+    });
+    const offRemote = subscribe("todos:changed", ({ listId }) => {
+      if (listId === list) void reload();
+    });
+    return () => {
+      offBus();
+      offRemote();
+    };
   }, [list, preview]);
 
   const run = (p: Promise<Todo[]>) =>

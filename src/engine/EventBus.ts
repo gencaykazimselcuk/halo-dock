@@ -24,6 +24,8 @@ export interface BusEvents {
   "dock:position-changed": DockPosition;
   "toast:show": ToastSpec;
   "pomodoro:phase": { phase: "focus" | "break"; round: number };
+  /** A todo list changed (assistant tools, clipboard "Add all"); widgets holding that list reload. */
+  "todos:changed": { listId: string };
 }
 
 type Handler<T> = (payload: T) => void;

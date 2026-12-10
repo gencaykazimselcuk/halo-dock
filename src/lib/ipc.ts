@@ -2,6 +2,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { bus } from "../engine/EventBus";
 import type {
   UsbDrive,
   AccountStatus,
@@ -275,6 +276,8 @@ export interface AppEvents {
   "apps-index-updated": number;
   "toast:push": ToastSpec;
   "settings:navigate": string;
+  /** A todo list changed; Todos widgets holding `listId` reload (mirrors the in-window bus event). */
+  "todos:changed": { listId: string };
   "automation:test": { rule: "preMeetingPause" | "aiLimitWarning" | "revenueMilestone" | "renewalReminder" };
   "automation:test-result": { rule: string; ok: boolean; message: string };
   "automation:reset": null;
@@ -316,6 +319,12 @@ export function subscribe<K extends keyof AppEvents>(event: K, handler: (payload
     disposed = true;
     if (unlisten) unlisten();
   };
+}
+
+/** Todos changed in `listId`: in-window widgets hear it on the bus, other windows on the Tauri event. */
+export function notifyTodosChanged(listId: string): void {
+  bus.emit("todos:changed", { listId });
+  void broadcast("todos:changed", { listId });
 }
 
 export function errorMessage(err: unknown): string {
